@@ -56,6 +56,11 @@ function niceScaleFromZero(dataMax, targetTicks = 5) {
 }
 
 // Icke-överlappande etikettstapling
+// Linjer och punkter (2026-12-01, efter Our World in Data:s Grapher: linje 1,5 px och punkt r 1,8;
+// här något kraftigare eftersom figurerna är bredare): huvudlinje 1,75 px, punkt vid varje värde
+// r 2,2, slutpunkten r 3,6 med vit kant
+const LINJE = { bredd: 1.75, punkt: 2.6, slut: 4 };
+
 function placeLabels(endpoints, minSpacing, top, bottom) {
   const arr = endpoints
     .map(ep => ({ ...ep, idealY: ep.yPos, labelY: ep.yPos }))
@@ -97,13 +102,13 @@ export function linjediagram(initialData, {
   curve = d3.curveMonotoneX,
   filter = null,
   highlight = null,
-  backgroundOpacity = 0.45,
-  backgroundStrokeWidth = 1.1,
+  backgroundOpacity = 1,          // full färg (manualen: ingen ändrad opacitet); Grön 3 är ljus nog
+  backgroundStrokeWidth = 1,      // övriga linjer (OWID: 2/3 av huvudlinjen)
   yMin = 0,                 // 0, "auto" eller ett tal
   altText = null,
   info = null,
   hline = null,             // tal eller {value, label, color, dashed}
-  vline = null,             // tal eller {value, label, color, dashed}
+  vline = null,             // tal, {value, label, color, dashed, rad} eller en lista av dem; measures[i].vline byter
   logo = null,
   showGrid = true,
   interactive = false,      // regionväljare i nedre raden
@@ -115,11 +120,12 @@ export function linjediagram(initialData, {
   tabs = false,             // true = måtten väljs med flikar ovanför grafen (grafRam.flikrad) i stället för
                             // i y-titeln. Har måtten fältet `view` blir det två flikgrupper (mått × vy).
   tabLabels = {},           // { matt: "Mått", vy: "Grupp" }: små etiketter över flikgrupperna
-  points = false,           // punkter vid varje värde på de markerade linjerna (få mätpunkter)
+  points = "auto",          // punkter vid varje värde på de markerade linjerna: "auto" = när serien har
+                            // högst 40 värden (2026-12-01, alltid utom månadsserier), true/false = alltid/aldrig
   xTicks = null,            // egna tickvärden på x-axeln, t.ex. [2011, 2014, 2017]
   xCategories = null,       // kategoriaxel: x-fältets värden i ordning (t.ex. åldersgrupper)
   area = null,              // { series: "Netto" | [...], opacity: 0.14 }: yta mellan serien och nollinjen
-  endValues = false,        // värdet skrivs ut efter serienamnet vid linjeslutet
+  endValues = false,        // används inte sedan 2026-12-01: bara namnet vid linjeslutet (Robin), värdet i tooltipen
   // ── Tillägg 2026-11-17 (platsdatat: månadsvisa serier på en axel i decimalår) ──
   formatTip = null,         // (x) => text: rubriken i tooltipen, när den ska skilja sig från axelns
                             // tickar (t.ex. "okt 2026" för x = 2026,83). null = som tidigare.
@@ -165,6 +171,7 @@ export function linjediagram(initialData, {
     if (m.formatY) formatY = m.formatY;
     if (m.yMin !== undefined) yMin = m.yMin;
     if (m.hline !== undefined) hline = m.hline;
+    if (m.vline !== undefined) vline = m.vline;     // måttets egna lodlinjer (t.ex. seriebrott), 2026-12-02
     if (m.yLabel || m.filterLabel || m.label) yLabel = m.yLabel || m.filterLabel || m.label;
   };
   if (measures) applyMeasure(measures[0]);
@@ -188,7 +195,7 @@ export function linjediagram(initialData, {
     const kandidater = interactive || !highlight ? allaNycklar
       : allaNycklar.filter(k => [].concat(highlight).includes(k)).concat([].concat(highlight).filter(k => !allaNycklar.includes(k)).length ? allaNycklar : []);
     const bredast = Math.max(40, ...kandidater.map(k => Math.max(...etikettRader(k).map(etikettBredd))));
-    marginRight = Math.round(Math.min(ETIKETT_MAX, bredast) + 26 + (endValues ? 46 : 0));
+    marginRight = Math.round(Math.min(ETIKETT_MAX, bredast) + 26);
   }
   const marginBottom = xLabel ? 46 : 30;
   const marginLeft = 18;
@@ -239,7 +246,7 @@ export function linjediagram(initialData, {
   const isHighlighted = (key) => !filterState || filterState.isHighlighted(key);
 
   const mutedColor = FARG.dampad;
-  const otherColor = "#7a8b99";
+  const otherColor = "#004990";   // en markerad serie utan egen färg, i praktiken riket
   const getColor = (key) => {
     const hl = filterState ? filterState.getHighlight() : null;
     if (!hl) return colors[allKeys.indexOf(key) % colors.length];
@@ -349,21 +356,27 @@ export function linjediagram(initialData, {
   function renderVline() {
     vlineGroup.selectAll("*").remove();
     if (vline === null || vline === undefined) return;
-    const c = typeof vline === "number" ? { value: vline } : vline;
-    const [d0, d1] = xScale.domain();
-    if (c.value < d0 || c.value > d1) return;
-    const vx = xScale(c.value);
-    const col = c.color || FARG.text;
-    vlineGroup.append("line")
-      .attr("x1", vx).attr("x2", vx).attr("y1", marginTop).attr("y2", height - marginBottom)
-      .attr("stroke", col).attr("stroke-width", 1)
-      .attr("stroke-dasharray", c.dashed === false ? "none" : "4,3").attr("stroke-opacity", 0.7);
-    if (c.label) {
-      vlineGroup.append("text")
-        .attr("x", vx + 6).attr("y", marginTop + 12)
-        .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 500)
-        .attr("fill", col).text(c.label);
-    }
+    // Ett tal, ett objekt eller (sedan 2026-12-02) en lista, t.ex. två seriebrott
+    [].concat(vline).forEach((v, i) => {
+      const c = typeof v === "number" ? { value: v } : v;
+      const [d0, d1] = xScale.domain();
+      if (c.value < d0 || c.value > d1) return;
+      const vx = xScale(c.value);
+      const col = c.color || FARG.text;
+      vlineGroup.append("line")
+        .attr("x1", vx).attr("x2", vx).attr("y1", marginTop).attr("y2", height - marginBottom)
+        .attr("stroke", col).attr("stroke-width", 1)
+        .attr("stroke-dasharray", c.dashed === false ? "none" : "4,3").attr("stroke-opacity", 0.7);
+      if (c.label) {
+        // text till vänster om linjen när den står nära högerkanten
+        const vanster = vx > xScale(d1) - 120;
+        vlineGroup.append("text")
+          .attr("x", vanster ? vx - 6 : vx + 6).attr("y", marginTop + 12 + (c.rad ?? 0) * 14)
+          .attr("text-anchor", vanster ? "end" : "start")
+          .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 500)
+          .attr("fill", col).text(c.label);
+      }
+    });
   }
 
   const line = d3.line()
@@ -432,7 +445,7 @@ export function linjediagram(initialData, {
       linesGroup.append("path")
         .datum(rows)
         .attr("class", "line-bg").attr("data-key", key)
-        .attr("fill", "none").attr("stroke", "#b9bdbb")
+        .attr("fill", "none").attr("stroke", "#C1E8C4")   // övriga: Grön 3
         .attr("stroke-width", backgroundStrokeWidth)
         .attr("stroke-opacity", backgroundOpacity)
         .attr("d", line);
@@ -453,27 +466,31 @@ export function linjediagram(initialData, {
           .attr("d", d3.area().defined(d => d[y] != null && !Number.isNaN(+d[y]))
             .x(d => xScale(d[x])).y0(y0).y1(d => yScale(d[y])).curve(curve));
       }
+      // Vit kontur under linjen (OWID: 0,5 px på var sida), så att linjer som korsar varandra hålls isär
+      linesGroup.append("path")
+        .datum(rows)
+        .attr("class", "line-kontur").attr("data-key", key)
+        .attr("fill", "none").attr("stroke", "#ffffff")
+        .attr("stroke-width", LINJE.bredd + 1.5).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
+        .attr("d", line);
       linesGroup.append("path")
         .datum(rows)
         .attr("class", "line-highlight").attr("data-key", key)
         .attr("fill", "none").attr("stroke", lineColor)
-        .attr("stroke-width", 2.2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
+        .attr("stroke-width", LINJE.bredd).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
         .attr("d", line);
-      if (points) {
-        rows.filter(d => d[y] != null && !Number.isNaN(+d[y])).forEach(d => linesGroup.append("circle")
-          .attr("class", "line-point").attr("data-key", key)
-          .attr("cx", xScale(d[x])).attr("cy", yScale(d[y])).attr("r", 3)
-          .attr("fill", lineColor).attr("stroke", "#fff").attr("stroke-width", 1.4));
-      }
       const last = sistaVarde(rows);
-      linesGroup.append("circle")
-        .attr("class", "endpoint-halo").attr("data-key", key)
-        .attr("cx", xScale(last[x])).attr("cy", yScale(last[y]))
-        .attr("r", 8).attr("fill", lineColor).attr("fill-opacity", 0.16);
+      const giltiga = rows.filter(d => d[y] != null && !Number.isNaN(+d[y]));
+      if (points === true || (points === "auto" && giltiga.length <= 40)) {
+        giltiga.filter(d => d !== last).forEach(d => linesGroup.append("circle")
+          .attr("class", "line-point").attr("data-key", key)
+          .attr("cx", xScale(d[x])).attr("cy", yScale(d[y])).attr("r", LINJE.punkt)
+          .attr("fill", lineColor).attr("stroke", "#fff").attr("stroke-width", 0.75));
+      }
       linesGroup.append("circle")
         .attr("class", "endpoint").attr("data-key", key)
         .attr("cx", xScale(last[x])).attr("cy", yScale(last[y]))
-        .attr("r", 4.2).attr("fill", lineColor).attr("stroke", "#fff").attr("stroke-width", 1.2);
+        .attr("r", LINJE.slut).attr("fill", lineColor).attr("stroke", "#fff").attr("stroke-width", 1.5);
       endpoints.push({ key, xPos: xScale(last[x]), yPos: yScale(last[y]), yVal: last[y], color: lineColor, rader: etikettRader(key).length });
     }
 
@@ -494,11 +511,11 @@ export function linjediagram(initialData, {
       const by = labels === "legend-tl" ? marginTop + 8 : height - marginBottom - boxH - 8;
       const lg = labelsGroup.append("g").attr("class", "line-legend").attr("transform", `translate(${bx},${by})`);
       lg.append("rect").attr("width", boxW).attr("height", boxH).attr("rx", 6)
-        .attr("fill", "#ffffff").attr("fill-opacity", 0.9).attr("stroke", "#e3e5e4");
+        .attr("fill", "#ffffff").attr("fill-opacity", 0.9).attr("stroke", "#d6d6d6");
       ordning.forEach((e, i) => {
         const yy = pad + i * radH + 6;
         lg.append("line").attr("x1", pad).attr("x2", pad + linjeW).attr("y1", yy).attr("y2", yy)
-          .attr("stroke", e.color).attr("stroke-width", 2.6).attr("stroke-linecap", "round");
+          .attr("stroke", e.color).attr("stroke-width", LINJE.bredd + 0.5).attr("stroke-linecap", "round");
         lg.append("text").attr("x", pad + linjeW + 8).attr("y", yy).attr("dy", "0.35em")
           .attr("font-family", TYP.ui).attr("font-size", STORLEK.etikett).attr("font-weight", 500)
           .attr("fill", FARG.text).text(e.key);
@@ -517,14 +534,14 @@ export function linjediagram(initialData, {
             ? `M${fromX},${lp.yPos} H${connStart} L${connStart + 4},${lp.labelY} H${labelX - 3}`
             : `M${fromX},${lp.yPos} H${labelX - 3}`)
           .attr("fill", "none").attr("stroke", lp.color)
-          .attr("stroke-width", 1).attr("stroke-opacity", 0.45);
+          .attr("stroke-width", 0.75);
         const rader = etikettRader(lp.key);
         const t = labelsGroup.append("text")
           .attr("x", labelX).attr("y", lp.labelY - (rader.length - 1) * 7).attr("dy", "0.35em")
           .attr("font-family", TYP.ui).attr("font-size", STORLEK.etikett)
-          .attr("font-weight", 500).attr("fill", lp.color);
+          .attr("font-weight", 400).attr("fill", lp.color);
         rader.forEach((r, i) => t.append("tspan").attr("x", labelX).attr("dy", i ? "1.15em" : "0.35em").text(r));
-        if (endValues && lp.yVal != null) t.append("tspan").attr("dx", 6).attr("font-weight", 400).attr("fill-opacity", 0.9)
+        if (false && lp.yVal != null) t.append("tspan").attr("dx", 6).attr("font-weight", 400).attr("fill-opacity", 0.9)
           .style("font-variant-numeric", "tabular-nums").text(formatY(lp.yVal));
         t.attr("dy", null);
       }
@@ -681,9 +698,9 @@ export function linjediagram(initialData, {
       onUpdate: () => { rescaleYAxis(true); updateChart(); },
       onItemHover: (item) => {
         const hoverColor = isHighlighted(item) ? colorScale(item) : "#555";
-        linesGroup.selectAll("path:not(.line-ref)").each(function () {
+        linesGroup.selectAll("path:not(.line-ref):not(.line-kontur)").each(function () {
           const el = d3.select(this);
-          if (el.attr("data-key") === item) el.attr("stroke-width", 2.8).attr("stroke-opacity", 1).attr("stroke", hoverColor);
+          if (el.attr("data-key") === item) el.attr("stroke-width", 2.5).attr("stroke-opacity", 1).attr("stroke", hoverColor);
           else el.attr("stroke-opacity", 0.12);
         });
         linesGroup.selectAll("circle").each(function () {
@@ -705,11 +722,11 @@ export function linjediagram(initialData, {
         }
       },
       onItemLeave: () => {
-        linesGroup.selectAll("path:not(.line-ref)").each(function () {
+        linesGroup.selectAll("path:not(.line-ref):not(.line-kontur)").each(function () {
           const el = d3.select(this);
           const key = el.attr("data-key");
-          if (el.classed("line-highlight")) el.attr("stroke-width", 2.2).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
-          else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#b9bdbb");
+          if (el.classed("line-highlight")) el.attr("stroke-width", LINJE.bredd).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
+          else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#C1E8C4");
         });
         linesGroup.selectAll("circle").attr("fill-opacity", 1);
         labelsGroup.selectAll(".hover-label").remove();
@@ -728,17 +745,17 @@ export function linjediagram(initialData, {
   const crosshair = svg.append("line")
     .attr("class", "crosshair")
     .attr("y1", marginTop).attr("y2", height - marginBottom)
-    .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+    .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
     .style("opacity", 0).style("pointer-events", "none");
   const highlights = svg.append("g").attr("class", "highlights");
   let lastFocusedKey = null;
 
   const resetLineStyle = () => {
-    linesGroup.selectAll("path:not(.line-ref)").each(function () {
+    linesGroup.selectAll("path:not(.line-ref):not(.line-kontur)").each(function () {
       const el = d3.select(this);
       const key = el.attr("data-key");
-      if (el.classed("line-highlight")) el.attr("stroke-width", 2.2).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
-      else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#b9bdbb");
+      if (el.classed("line-highlight")) el.attr("stroke-width", LINJE.bredd).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
+      else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#C1E8C4");
     });
   };
 
@@ -786,16 +803,16 @@ export function linjediagram(initialData, {
       d3.select(this).style("cursor", focusedKey && filterState ? "pointer" : "default");
 
       // linjestil vid fokus
-      linesGroup.selectAll("path:not(.line-ref)").each(function () {
+      linesGroup.selectAll("path:not(.line-ref):not(.line-kontur)").each(function () {
         const el = d3.select(this);
         const key = el.attr("data-key");
         if (!focusedKey) {
-          if (el.classed("line-highlight")) el.attr("stroke-width", 2.2).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
-          else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#b9bdbb");
+          if (el.classed("line-highlight")) el.attr("stroke-width", LINJE.bredd).attr("stroke-opacity", 1).attr("stroke", colorScale(key));
+          else el.attr("stroke-width", backgroundStrokeWidth).attr("stroke-opacity", backgroundOpacity).attr("stroke", "#C1E8C4");
         } else if (key === focusedKey) {
-          el.attr("stroke-width", 2.8).attr("stroke-opacity", 1).attr("stroke", focusedIsGray ? "#555" : colorScale(key));
+          el.attr("stroke-width", 2.5).attr("stroke-opacity", 1).attr("stroke", focusedIsGray ? "#555" : colorScale(key));
         } else if (isHighlighted(key)) {
-          el.attr("stroke-width", 1.8).attr("stroke-opacity", 0.5);
+          el.attr("stroke-width", 1.25).attr("stroke-opacity", 0.5);
         } else {
           el.attr("stroke-width", 1).attr("stroke-opacity", 0.12);
         }
@@ -810,7 +827,7 @@ export function linjediagram(initialData, {
       if (nivaCfg && niva === "kommuner") {
         for (const [key, rows] of d3.group(rawData.filter(d => nivaCfg.arLan(d[color])), d => d[color])) {
           const p = rows.find(d => d[x] === closestX);
-          if (p && p[y] != null && !Number.isNaN(+p[y])) rader.push({ namn: key, varde: formatY(p[y]), farg: /^Riket/.test(key) ? "#999999" : "#555555", dampad: true });
+          if (p && p[y] != null && !Number.isNaN(+p[y])) rader.push({ namn: key, varde: formatY(p[y]), farg: /^Riket/.test(key) ? "#004990" : "#000000", dampad: true });
         }
       }
       let extra = null;

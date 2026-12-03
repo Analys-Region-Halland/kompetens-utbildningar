@@ -11,7 +11,7 @@
 
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
-import { skapaRam, TYP, FARG, STORLEK, xTitel, skapaTooltip, tooltipHtml, autoFmt, ritbredd, arSmal } from "../lib/grafRam.js";
+import { skapaRam, TYP, FARG, STORLEK, xTitel, skapaTooltip, tooltipHtml, autoFmt, ritbredd, arSmal, VANSTER } from "../lib/grafRam.js";
 
 export function dotplot(data, {
   value = "värde",
@@ -28,7 +28,7 @@ export function dotplot(data, {
   highlightColor = "#00AB60",
   secondaryHighlight = null,
   secondaryColor = "#004990",
-  mutedColor = "#a09d98",
+  mutedColor = "#C1E8C4",
   radius = 3.5,
   highlightRadius = 6,
   sort = null,
@@ -113,7 +113,7 @@ export function dotplot(data, {
 
   for (const fl of facetLayout) {
     svg.append("text")
-      .attr("x", marginLeft - 14).attr("y", fl.centerY).attr("dy", "0.35em").attr("text-anchor", "end")
+      .attr("x", VANSTER).attr("y", fl.centerY).attr("dy", "0.35em").attr("text-anchor", "start")   // vänsterlinjen
       .attr("font-family", TYP.ui).attr("font-size", 13).attr("font-weight", 600).attr("fill", FARG.ink)
       .text(fl.name);
 

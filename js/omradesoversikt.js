@@ -30,7 +30,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { h, sv, STATUSSKALA } from "./utbildningsprofil.js";
 
 const NB = " ";
-const OMR_FARG = "#1C3578", HEL_FARG = "#5B7FC6", HEL_TEXT = "#4F72B8";
+const OMR_FARG = "#00664D", HEL_FARG = "#000000", HEL_TEXT = "#000000";
 const P = (v) => v == null ? "–" : `${sv(v, 1)}<small>${NB}%</small>`;
 const PT = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${sv(Math.abs(v), 1)}<small>${NB}%</small>`;
 const TAL = (v) => v == null ? "–" : `${v < 0 ? "−" : ""}${sv(Math.abs(v))}`;
@@ -38,12 +38,13 @@ const KV = (v) => v == null ? "–" : sv(v, 2);
 const ren = (s) => String(s).replace(/<[^>]+>/g, "");
 
 // ── Små förklaringar vid pekaren och hovringskortet: ett element var för hela sidan ──
+// (exporterade sedan 2026-12-01: branschsidans kort, js/branschkort.js, använder samma delar)
 function singel(klass, roll) {
   let el = document.querySelector("." + klass);
   if (!el) { el = h("div", { class: klass, role: roll }); document.body.appendChild(el); }
   return el;
 }
-function medTips(el, html) {
+export function medTips(el, html) {
   const tips = singel("ok-tips");
   const flytta = (e) => { tips.style.left = Math.min(e.clientX + 12, innerWidth - tips.offsetWidth - 8) + "px"; tips.style.top = (e.clientY + 14) + "px"; };
   el.addEventListener("mouseenter", (e) => { tips.innerHTML = html; tips.classList.add("ar-synlig"); flytta(e); });
@@ -52,12 +53,14 @@ function medTips(el, html) {
   return el;
 }
 let popKort = null, popTimer = 0;
-function visaPop(kortEl, html) {
+// klass: en extra klass på hovringskortet (branschsidans färger, "ok-pop--bransch")
+function visaPop(kortEl, html, klass = "") {
   const pop = singel("ok-pop", "tooltip");
   clearTimeout(popTimer);
   const visa = () => {
     if (popKort && popKort !== kortEl) popKort.classList.remove("ar-pekad");
     popKort = kortEl; kortEl.classList.add("ar-pekad");
+    pop.className = "ok-pop" + (klass ? " " + klass : "") + (pop.classList.contains("ar-synlig") ? " ar-synlig" : "");
     pop.innerHTML = html;
     // Ovanför kortet om det finns plats, annars under; i sidled vid kortet och inom fönstret
     const r = kortEl.getBoundingClientRect(), b = pop.offsetWidth, hj = pop.offsetHeight;
@@ -81,11 +84,11 @@ if (!window.__okPop) {
   addEventListener("scroll", () => popKort && doljPop(popKort), { passive: true });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && popKort) doljPop(popKort); });
 }
-function medPop(el, html) {
+export function medPop(el, html, klass = "") {
   el.setAttribute("tabindex", "0");
-  el.addEventListener("mouseenter", () => visaPop(el, html));
+  el.addEventListener("mouseenter", () => visaPop(el, html, klass));
   el.addEventListener("mouseleave", () => doljPop(el));
-  el.addEventListener("focus", () => visaPop(el, html));
+  el.addEventListener("focus", () => visaPop(el, html, klass));
   el.addEventListener("blur", () => doljPop(el));
   return el;
 }
@@ -98,37 +101,48 @@ function medPop(el, html) {
 const SERIESTIL = {
   omr: { farg: OMR_FARG, text: OMR_FARG, bredd: 2.5, streck: null, r: 4, vikt: 700 },
   lan: { farg: HEL_FARG, text: HEL_TEXT, bredd: 1.6, streck: "4 3.5", r: 3, vikt: 650 },
-  riket: { farg: "#A9AFAB", text: "#7B827E", bredd: 1.6, streck: null, r: 2.75, vikt: 600 }
+  riket: { farg: "#004990", text: "#004990", bredd: 1.6, streck: null, r: 2.75, vikt: 600 }
 };
-function linjegraf({ ar, serier, fmt, minSpann = 0, bredd = 434, hojd = 248, startEn = false }) {
+// Tillägg 2026-12-01 (branschsidan), utan ändring för utbildningssidan:
+//   farger  { omr, lan, lanText } byter seriernas färger (standard: utbildningssidans blå)
+//   ar      tal (årtal) placeras efter värdet, så att 2024, 2030, 2035, 2040 får rätt avstånd;
+//           text (månader) placeras jämnt. Streck per punkt bara när serien har högst 20 punkter.
+export function linjegraf({ ar, serier, fmt, minSpann = 0, bredd = 434, hojd = 248, startEn = false, farger = null }) {
   const n = ar.length;
+  const STIL = farger ? {
+    omr: { ...SERIESTIL.omr, farg: farger.omr, text: farger.omr },
+    lan: { ...SERIESTIL.lan, farg: farger.lan, text: farger.lanText || farger.lan },
+    riket: SERIESTIL.riket
+  } : SERIESTIL;
   const matt = document.createElement("canvas").getContext("2d");
-  const textB = (t, vikt) => { matt.font = `${vikt} 11px Inter, system-ui, sans-serif`; return Math.ceil(matt.measureText(t).width); };
+  const textB = (t, vikt) => { matt.font = `${vikt} 11px Arial, sans-serif`; return Math.ceil(matt.measureText(t).width); };
   const ordning = ["riket", "lan", "omr"].map((r) => serier.find((q) => q.roll === r)).filter((q) => q && q.v.some((v) => v != null));
   const alla = ordning.flatMap((q) => q.v.filter((v) => v != null));
   let lo = Math.min(...alla), hi = Math.max(...alla);
   if (hi - lo < minSpann) { const m = (lo + hi) / 2; lo = m - minSpann / 2; hi = m + minSpann / 2; }
   const luft = (hi - lo) * 0.06 || 1; lo -= luft; hi += luft;
-  const etik = (i) => ordning.map((q) => ({ q, v: q.v[i], text: fmt(q.v[i]), st: SERIESTIL[q.roll] })).filter((e) => e.v != null);
+  const etik = (i) => ordning.map((q) => ({ q, v: q.v[i], text: fmt(q.v[i]), st: STIL[q.roll] })).filter((e) => e.v != null);
   const omr = ordning[ordning.length - 1];
   const start = startEn && omr.v[0] != null
-    ? [{ q: omr, v: omr.v[0], text: sv(omr.v[0], 0), st: { ...SERIESTIL.lan, text: "#6E7772", farg: "#A9AFAB" } }]
+    ? [{ q: omr, v: omr.v[0], text: sv(omr.v[0], 0), st: { ...SERIESTIL.lan, text: "#000000", farg: "#000000" } }]
     : etik(0);
   const slut = etik(n - 1);
   const V = Math.max(0, ...start.map((e) => textB(e.text, e.st.vikt))) + 20;
   const H = Math.max(0, ...slut.map((e) => textB(e.text, e.st.vikt))) + 20;
   const yta = { x0: V, x1: bredd - H, topp: 8, botten: hojd - 24 };
-  const x = (i) => yta.x0 + (i / (n - 1)) * (yta.x1 - yta.x0);
+  const tidstal = ar.every((a) => typeof a === "number") && ar[n - 1] > ar[0];
+  const x = (i) => yta.x0 + (tidstal ? (ar[i] - ar[0]) / (ar[n - 1] - ar[0]) : i / (n - 1)) * (yta.x1 - yta.x0);
   const y = d3.scaleLinear().domain([lo, hi]).range([yta.botten, yta.topp]);
   const linje = d3.line().defined((d) => d[1] != null).curve(d3.curveMonotoneX).x((d) => x(d[0])).y((d) => y(d[1]));
-  let s = `<svg width="${bredd}" height="${hojd}" viewBox="0 0 ${bredd} ${hojd}" style="display:block;overflow:visible" aria-hidden="true">`;
+  // max-width: på smala skärmar är hovringskortet smalare än grafen, som då skalas ned
+  let s = `<svg width="${bredd}" height="${hojd}" viewBox="0 0 ${bredd} ${hojd}" style="display:block;overflow:visible;max-width:100%;height:auto" aria-hidden="true">`;
   const ay = hojd - 15;
-  s += `<line x1="${yta.x0}" x2="${yta.x1}" y1="${ay}" y2="${ay}" stroke="#E2E4DD"/>`;
-  ar.forEach((a, i) => { s += `<line x1="${x(i)}" x2="${x(i)}" y1="${ay - 3}" y2="${ay}" stroke="#C9CDC6"/>`; });
-  s += `<text x="${x(0)}" y="${hojd - 2}" text-anchor="middle" font-size="10.5" fill="#6E7772">${ar[0]}</text>`;
-  s += `<text x="${x(n - 1)}" y="${hojd - 2}" text-anchor="middle" font-size="10.5" fill="#6E7772">${ar[n - 1]}</text>`;
+  s += `<line x1="${yta.x0}" x2="${yta.x1}" y1="${ay}" y2="${ay}" stroke="#D6D6D6"/>`;
+  if (n <= 20) ar.forEach((a, i) => { s += `<line x1="${x(i)}" x2="${x(i)}" y1="${ay - 3}" y2="${ay}" stroke="#D6D6D6"/>`; });
+  s += `<text x="${x(0)}" y="${hojd - 2}" text-anchor="middle" font-size="10.5" fill="#000000">${ar[0]}</text>`;
+  s += `<text x="${x(n - 1)}" y="${hojd - 2}" text-anchor="middle" font-size="10.5" fill="#000000">${ar[n - 1]}</text>`;
   ordning.forEach((q) => {
-    const st = SERIESTIL[q.roll];
+    const st = STIL[q.roll];
     s += `<path d="${linje(q.v.map((v, i) => [i, v]))}" fill="none" stroke="${st.farg}" stroke-width="${st.bredd}"${st.streck ? ` stroke-dasharray="${st.streck}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
   });
   const spalt = (lista, i, sida) => {
@@ -150,7 +164,7 @@ function linjegraf({ ar, serier, fmt, minSpann = 0, bredd = 434, hojd = 248, sta
   spalt(start, 0, "v");
   spalt(slut, n - 1, "h");
   ordning.forEach((q) => {
-    const st = SERIESTIL[q.roll];
+    const st = STIL[q.roll];
     [0, n - 1].forEach((i) => { if (q.v[i] != null) s += `<circle cx="${x(i)}" cy="${y(q.v[i])}" r="${st.r}" fill="${st.farg}" stroke="#fff" stroke-width="1.5"/>`; });
   });
   return s + "</svg>";

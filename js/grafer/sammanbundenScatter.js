@@ -15,7 +15,7 @@
 //     segment: "version",             // valfritt: delar serien i banor som inte binds ihop
 //     segments: { fore_2024: { label: "…" }, fran_2024: { label: "…", dash: "5,4" } },
 //     order: ["Riket", "Halland"],    // ritordning (sista hamnar överst)
-//     colors: { Halland: "#00664D", Riket: "#999999" } | [...],
+//     colors: { Halland: "#00664D", Riket: "#83888a" } | [...],
 //     showLabel: (d, i, n) => bool,   // vilka punkter som får text (i = index i banan,
 //                                     // n = banans längd); default första, sista och vartannat
 //     xLabel, yLabel, formatX, formatY,

@@ -62,7 +62,7 @@ export function fordelning(data, {
   value = "värde", label = "utbildning", group = "omrade",
   highlight = null, ref = null, jamfor = null, band = null, bands = null, note = null,
   format = sv, xLabel = null, xMin = null, xMax = null,
-  color = "#2E4D96",
+  color = "#00664D",
   groupTerms = ["samma område", "utbildningar i samma område"],
   otherTerms = ["övriga utbildningar", "alla andra utbildningar"],
   onSelect = null,
@@ -75,8 +75,8 @@ export function fordelning(data, {
   const rader = data.filter((d) => d[value] != null && !Number.isNaN(+d[value]));
   const vald = highlight != null ? rader.find((d) => d[label] === highlight) : null;
   const grupp = vald && group ? vald[group] : null;
-  const ton = d3.interpolateRgb(color, "#ffffff")(0.42);
-  const GRA = "#c3c8c5", REF = "#4d5552";
+  const ton = "#00AB60";   // samma grupp: Grön 2 (2026-12-01)
+  const GRA = "#C1E8C4", REF = "#000000";   // övriga i Grön 3
 
   const ram = skapaRam({ title, subtitle, caption });
   if (onRam) onRam(ram);
@@ -84,8 +84,8 @@ export function fordelning(data, {
   // Bakgrundsgruppernas namn skiljer sig med flit från orden i undertiteln, se landskap.js
   if (vald) ram.setNycklar([
     { namn: String(vald[label]), farg: color, form: "punkt" },
-    { namn: "Gruppen", termer: groupTerms, farg: d3.interpolateRgb(color, "#ffffff")(0.25), form: "punkt", valfri: true },
-    { namn: "Övriga", termer: otherTerms, farg: "#8a8f8d", form: "punkt", valfri: true }
+    { namn: "Gruppen", termer: groupTerms, farg: "#00AB60", form: "punkt", valfri: true },
+    { namn: "Övriga", termer: otherTerms, farg: "#C1E8C4", form: "punkt", valfri: true }
   ]);
 
   // ── Skala ──
@@ -201,13 +201,13 @@ export function fordelning(data, {
   if (band) {
     const a = xs(Math.max(band.from, xs.domain()[0])), b = xs(Math.min(band.to, xs.domain()[1]));
     svg.append("rect").attr("x", a).attr("width", Math.max(0, b - a)).attr("y", cy - svarmH).attr("height", 2 * svarmH)
-      .attr("fill", "#eef0ed").attr("rx", 3);
+      .attr("fill", "#ffffff").attr("rx", 3);
     if (band.label) svg.append("text").attr("x", (a + b) / 2).attr("y", cy + svarmH + 16).attr("text-anchor", "middle")
       .attr("font-family", TYP.ui).attr("font-size", 11.5).attr("font-weight", 500).attr("fill", FARG.text).text(band.label);
   }
 
   // ── Axel ──
-  svg.append("line").attr("x1", L).attr("x2", R).attr("y1", cy).attr("y2", cy).attr("stroke", "#e3e6e4").attr("stroke-width", 1);
+  svg.append("line").attr("x1", L).attr("x2", R).attr("y1", cy).attr("y2", cy).attr("stroke", "#d6d6d6").attr("stroke-width", 1);
   const gx = svg.append("g").attr("transform", `translate(0,${axelY})`)
     .call(d3.axisBottom(xs).tickValues(ticks).tickFormat(axelFmt(format)).tickSize(5));
   stilXAxel(gx);

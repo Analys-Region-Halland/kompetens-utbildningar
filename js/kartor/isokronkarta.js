@@ -51,13 +51,13 @@ function laddaMaplibre() {
 // en sekventiell skala i samma kulör, mörkast närmast starten (15, 30, 45, 60 min).
 export const FS = {
   WALK:    { namn: "Gång",            kort: "till fots",           farg: "#00AB60", linje: "#00664D",
-             band: ["#00664D", "#00AB60", "#7FCFA0", "#D3EFD9"] },
-  BICYCLE: { namn: "Cykel",           kort: "med cykel",           farg: "#8CD211", linje: "#4E7A08",
-             band: ["#4E7A08", "#7CB518", "#B5DE6A", "#E4F3C8"] },
-  TRANSIT: { namn: "Kollektivtrafik", kort: "med kollektivtrafik", farg: "#2DB8F6", linje: "#1E63A8",
-             band: ["#004990", "#1C8FD0", "#62C3F5", "#C8E9FB"] },
-  CAR:     { namn: "Bil",             kort: "med bil",             farg: "#6A2E5E", linje: "#4A1F42",
-             band: ["#5B2752", "#8C4F81", "#BC8EB2", "#E8D3E3"] }
+             band: ["#00664D", "#00AB60", "#C1E8C4", "#E3F4E2"] },
+  BICYCLE: { namn: "Cykel",           kort: "med cykel",           farg: "#00AB60", linje: "#00664D",
+             band: ["#00664D", "#00AB60", "#C1E8C4", "#E3F4E2"] },
+  TRANSIT: { namn: "Kollektivtrafik", kort: "med kollektivtrafik", farg: "#2DB8F6", linje: "#004990",
+             band: ["#004990", "#2DB8F6", "#A2D9F8", "#E2F6FF"] },
+  CAR:     { namn: "Bil",             kort: "med bil",             farg: "#433C9D", linje: "#433C9D",
+             band: ["#433C9D", "#6473D9", "#C0C6FF", "#E8EBFF"] }
 };
 const ORDNING = ["CAR", "TRANSIT", "BICYCLE", "WALK"];           // ritordning i jämförelsen (störst underst)
 const AVG = [
@@ -320,13 +320,13 @@ export function isokronkarta({
           layout: { "line-join": "round", "line-sort-key": ["match", ["get", "fs"], "CAR", 1, "TRANSIT", 2, "TRANSIT50", 2, "TRANSITB", 2, "BICYCLE", 3, 4] },
           paint: { "line-color": "#555", "line-width": 1.2 } }, forstaSymbol);
         map.addLayer({ id: "iso-lan", type: "line", source: "iso-bas", filter: ["==", ["get", "typ"], "lan"],
-          paint: { "line-color": "#8d969b", "line-width": 0.8, "line-opacity": 0.8 } }, forstaSymbol);
+          paint: { "line-color": "#83888a", "line-width": 0.8, "line-opacity": 0.8 } }, forstaSymbol);
         map.addLayer({ id: "iso-natverk", type: "line", source: "iso-bas", filter: ["==", ["get", "typ"], "natverk"],
           paint: { "line-color": "#A51300", "line-width": 1.1, "line-opacity": 0.55, "line-dasharray": [2, 2] } }, forstaSymbol);
         map.addLayer({ id: "iso-halland-glod", type: "line", source: "iso-bas", filter: ["==", ["get", "typ"], "halland"],
           paint: { "line-color": "#ffffff", "line-width": 4.5, "line-opacity": 0.8 } }, forstaSymbol);
         map.addLayer({ id: "iso-halland", type: "line", source: "iso-bas", filter: ["==", ["get", "typ"], "halland"],
-          paint: { "line-color": "#26323a", "line-width": 1.5, "line-opacity": 0.85, "line-dasharray": [3, 1.6] } }, forstaSymbol);
+          paint: { "line-color": "#000000", "line-width": 1.5, "line-opacity": 0.85, "line-dasharray": [3, 1.6] } }, forstaSymbol);
 
         // Egna ortnamn överst
         const halo = { "text-halo-color": "rgba(255,255,255,0.92)", "text-halo-width": 1.6, "text-halo-blur": 0.3 };
@@ -334,19 +334,19 @@ export function isokronkarta({
           layout: { "text-field": ["get", "namn"], "text-font": typsnitt,
             "text-size": ["interpolate", ["linear"], ["zoom"], 6, 10.5, 10, 13.5],
             "symbol-sort-key": ["-", 0, ["coalesce", ["get", "bef"], 0]] },
-          paint: { "text-color": "#4a555c", ...halo } });
+          paint: { "text-color": "#000000", ...halo } });
         map.addLayer({ id: "iso-ort", type: "circle", source: "iso-orter",
-          paint: { "circle-radius": 3.6, "circle-color": "#ffffff", "circle-stroke-color": "#1B2A5C", "circle-stroke-width": 1.4 } });
+          paint: { "circle-radius": 3.6, "circle-color": "#ffffff", "circle-stroke-color": "#004990", "circle-stroke-width": 1.4 } });
         map.addLayer({ id: "iso-ort-namn", type: "symbol", source: "iso-orter",
           layout: { "text-field": ["get", "namn"], "text-font": typsnitt, "text-size": 11.5,
             "text-anchor": "left", "text-offset": [0.7, 0], "text-optional": true },
-          paint: { "text-color": "#1B2A5C", ...halo } });
+          paint: { "text-color": "#004990", ...halo } });
         map.addLayer({ id: "iso-ort-vald", type: "circle", source: "iso-orter", filter: ["==", ["get", "id"], state.ort],
-          paint: { "circle-radius": 7, "circle-color": "#1B2A5C", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } });
+          paint: { "circle-radius": 7, "circle-color": "#004990", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } });
         map.addLayer({ id: "iso-ort-namn-vald", type: "symbol", source: "iso-orter", filter: ["==", ["get", "id"], state.ort],
           layout: { "text-field": ["get", "namn"], "text-font": fet, "text-size": 14.5,
             "text-anchor": "left", "text-offset": [0.85, 0], "text-allow-overlap": true, "text-ignore-placement": true },
-          paint: { "text-color": "#1B2A5C", "text-halo-color": "#ffffff", "text-halo-width": 2.2 } });
+          paint: { "text-color": "#004990", "text-halo-color": "#ffffff", "text-halo-width": 2.2 } });
 
         cont.querySelector(".tk-laddar")?.remove();
         tillampa(false);

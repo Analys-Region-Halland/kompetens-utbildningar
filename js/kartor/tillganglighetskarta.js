@@ -285,7 +285,7 @@ export function tillganglighetskarta({
         });
         if (O.Kommun) {
           map.addLayer({ id: "tk-kommungrans", type: "line", source: "tk-Kommun",
-            paint: { "line-color": "#39495a", "line-width": 1, "line-opacity": 0.55 } }, forsta);
+            paint: { "line-color": "#000000", "line-width": 1, "line-opacity": 0.55 } }, forsta);
           map.addLayer({ id: "tk-kommun-vald", type: "line", source: "tk-Kommun", filter: ["==", ["get", "kn"], "ingen"],
             paint: { "line-color": "#004990", "line-width": 2.6, "line-opacity": 0.95 } }, forsta);
         }

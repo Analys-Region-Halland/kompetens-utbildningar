@@ -58,7 +58,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
 import { skapaRam, stilXAxel, ritaGrid, yTitel, valPill, skapaTooltip, tooltipHtml,
          FARG, TYP, STORLEK, SERIEFARGER, matText, fmtTal, pekarPos, axelFmt, medEnhet, ritbredd,
-         nivaKonfig, nivaValjare, legendChips } from "../lib/grafRam.js";
+         nivaKonfig, nivaValjare, legendChips, VANSTER } from "../lib/grafRam.js";
 
 // Sorterar år och perioder ("2000–2005") efter startår, och vid samma startår
 // det kortare spannet först, så att en helperiod ("2000–2025") hamnar sist.
@@ -284,7 +284,7 @@ export function stapladeStaplar(initialData, {
     const cols = Math.min(nP, facetCols || (nP <= 4 ? nP : 3));
     const radP = Math.ceil(nP / cols);
     const maxLabel = Math.max(0, ...ys.map(k => matText(String(k), { size: 13, weight: 600 })));
-    const labelW = 16 + maxLabel + 12;
+    const labelW = VANSTER + maxLabel + 16;   // etiketterna börjar på vänsterlinjen
     const totTxt = (r) => r.totVal == null ? "" : (totalLabel ? totalLabel(r.totVal, r) : fmtMatt()(r.totVal));
     // Med summamarkering står totalvärdena i en egen kolumn till höger (en panel); annars vid stapelns slut
     const summaKolumn = !!summa && nP === 1;
@@ -295,13 +295,13 @@ export function stapladeStaplar(initialData, {
     const radH = grouped ? barHeight * groups.length + 2 * (groups.length - 1) : barHeight;
     // Paneltitlar radbryts om de inte ryms i panelens bredd
     const titelRader = (t) => {
-      if (!t || matText(t, { size: 12.5, weight: 600 }) <= panelW) return [t || ""];
+      if (!t || matText(t, { size: 14, weight: 700 }) <= panelW) return [t || ""];
       const ord = t.split(" "); let a = ord[0], i = 1;
-      while (i < ord.length && matText(a + " " + ord[i], { size: 12.5, weight: 600 }) <= panelW) a += " " + ord[i++];
+      while (i < ord.length && matText(a + " " + ord[i], { size: 14, weight: 700 }) <= panelW) a += " " + ord[i++];
       return [a, ord.slice(i).join(" ")];
     };
     const tvaRader = nP > 1 && pan.some(p => titelRader(p.namn).length > 1);
-    const titelH = nP > 1 ? (tvaRader ? 38 : 22) : 0;
+    const titelH = nP > 1 ? (tvaRader ? 42 : 26) : 0;
     const plotH = ys.length * (radH + gap) - gap;
     const panelH = titelH + plotH + marginBottom;
     const H = marginTop + radP * panelH + (radP - 1) * 18;
@@ -359,7 +359,8 @@ export function stapladeStaplar(initialData, {
       const y0 = titelH;
 
       const pt = g.select("text.panel-titel")
-        .attr("x", 0).attr("y", 12).attr("font-family", TYP.ui).attr("font-size", 12.5).attr("font-weight", 600)
+        // Panelens rubrik som gruppernas i övriga figurer: Arial fet 14 px, vänsterställd vid panelen
+        .attr("x", 0).attr("y", 13).attr("font-family", TYP.ui).attr("font-size", 14).attr("font-weight", 700)
         .attr("fill", FARG.ink).text(null);
       if (p.namn && nP > 1) titelRader(p.namn).forEach((r, i) => pt.append("tspan").attr("x", 0).attr("dy", i ? "1.25em" : 0).text(r));
 
@@ -383,15 +384,16 @@ export function stapladeStaplar(initialData, {
 
       // Band bakom raderna i bold (t.ex. Halland bland länen)
       rows.selectAll("rect.band").data(d => bandBold && (bold || []).includes(d.key) ? [d] : []).join("rect")
-        .attr("class", "band").attr("x", c === 0 ? -labelW + 8 : -panelGap / 2).attr("y", -gap / 2)
-        .attr("width", (c === 0 ? labelW - 8 : panelGap / 2) + panelW + (c === cols - 1 ? totW + marginRight - 8 : panelGap / 2))
-        .attr("height", radH + gap).attr("rx", 5).attr("fill", "#eef1ec");
+        .attr("class", "band").attr("x", c === 0 ? -labelW : -panelGap / 2).attr("y", -gap / 2)
+        .attr("width", (c === 0 ? labelW : panelGap / 2) + panelW + (c === cols - 1 ? totW + marginRight - 8 : panelGap / 2))
+        .attr("height", radH + gap).attr("rx", 5).attr("fill", "#e3f4e2");
 
       // kategorinamn bara i första kolumnen
       rows.selectAll("text.etikett").data(d => c === 0 ? [d] : []).join("text")
         .attr("class", "etikett")
-        .attr("x", -10).attr("y", radH / 2).attr("dy", "0.35em")
-        .attr("text-anchor", "end")
+        // vänsterställd på vänsterlinjen (2026-12-01)
+        .attr("x", VANSTER - labelW).attr("y", radH / 2).attr("dy", "0.35em")
+        .attr("text-anchor", "start")
         .attr("font-family", TYP.ui).attr("font-size", 13)
         .attr("font-weight", d => (bold || []).includes(d.key) ? 700 : 500)
         .attr("fill", FARG.ink)

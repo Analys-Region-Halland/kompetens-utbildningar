@@ -12,7 +12,8 @@ import { addExportButton } from "../lib/exportSvg.js";
 import { createFilterState, createSelectorPanel } from "../lib/filterUtils.js";
 import {
   skapaRam, TYP, FARG, STORLEK,
-  stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos, valPill, tooltipHtml, axelFmt, ritbredd } from "../lib/grafRam.js";
+  stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos, valPill, tooltipHtml, axelFmt, ritbredd, placeraEtiketter, ritaLedlinje,
+  legendChips } from "../lib/grafRam.js";
 
 // Snyggt intervall och max för axlar
 function niceScale(dataMin, dataMax, targetTicks = 5) {
@@ -44,7 +45,7 @@ export function scatterplot(data, {
   caption = null,
   xLabel = null,
   yLabel = null,
-  colors = ["#00664D", "#004990", "#FF7E00", "#433C9D", "#2DB8F6", "#A51300", "#8B4513", "#2F4F4F"],
+  colors = ["#00664D", "#004990", "#FF7E00", "#433C9D", "#2DB8F6", "#A51300", "#895B42", "#433C9D"],
   formatX = d => d.toLocaleString("sv-SE"),
   formatY = d => d.toLocaleString("sv-SE"),
   yMin = 0,               // y-axelns nedre gräns; "auto" anpassar efter data (annars 0-baslinje)
@@ -63,9 +64,15 @@ export function scatterplot(data, {
   yMax = null,            // fast övre gräns för y-axeln (annars data*1,1), t.ex. 100 för andelar
   labelAll = false,       // true = alla punkter får etikett, de nedtonade i grått (för få punkter, t.ex. 21 län)
   highlightColors = null, // { etikett: färg } för enskilda markerade punkter (t.ex. riket i grått)
-  fitLine = null          // { slope, intercept, label?, color? }: rät linje y = intercept + slope·x genom
+  fitLine = null,         // { slope, intercept, label?, color? }: rät linje y = intercept + slope·x genom
                           // plotytan (2026-11-18). Lutning och intercept räknas i R (regressionslinje);
                           // modulen ritar bara linjen
+  // Tillägg 2026-12-02 (kapitel 02, utgångsläget):
+  colorOrder = null,      // ordningen på färggrupperna (color), så att färgerna följer t.ex. en skala
+  colorLegend = false,    // true = färggrupperna som legend ovanför plotytan (de står inte i undertiteln)
+  refLines = null,        // { x: { value, label? }, y: { value, label? }, color?, name? }: streckade
+                          // referenslinjer genom ett jämförelsevärde, t.ex. rikets förändring
+  ring = null             // [etiketter]: punkterna ringas in och får alltid etikett i fet stil
 } = {}) {
 
   // ── Layout ──
@@ -94,8 +101,11 @@ export function scatterplot(data, {
   const allLabels = label ? [...new Set(data.map(d => d[label]))] : [];
   const mutedColor = FARG.dampad;
   const isHighlighted = (lbl) => !filterState || filterState.isHighlighted(lbl);
-  const colorGroups = color ? [...new Set(data.map(d => d[color]))] : ["_all"];
-  const colorScale = d3.scaleOrdinal().domain(colorGroups).range(colors);
+  const colorGroups = color
+    ? (colorOrder ? colorOrder.filter(g => data.some(d => d[color] === g)) : [...new Set(data.map(d => d[color]))])
+    : ["_all"];
+  const colorScale = d3.scaleOrdinal().domain(colorOrder || colorGroups).range(colors);
+  const ringSet = new Set([].concat(ring || []));
   const getPointColor = (d) => {
     const lbl = label ? d[label] : null;
     if (lbl && !isHighlighted(lbl)) return mutedColor;
@@ -111,6 +121,13 @@ export function scatterplot(data, {
       poster.push({ namn: "Övriga län", termer: ["övriga län", "övriga kommuner", "övriga regioner"], farg: mutedColor, form: "punkt", valfri: true });
     }
     ram.setNycklar(poster);
+  }
+  // Färggrupperna (och referenslinjen) som legend ovanför plotytan (2026-12-02)
+  if (color && colorLegend) {
+    const lg = legendChips(ram, { aktiv: false });
+    const extra = colorGroups.map(g => ({ namn: g, farg: colorScale(g), form: "punkt" }));
+    if (refLines) extra.push({ namn: refLines.name || "Riket", farg: refLines.color || FARG.bla, form: "linje" });
+    lg.satt([], extra);
   }
 
   let updateChart = null;
@@ -191,6 +208,28 @@ export function scatterplot(data, {
           .attr("fill", FARG.text).text(fitLine.label);
       }
     }
+    // Referenslinjer genom jämförelsevärdet (2026-12-02), t.ex. rikets förändring på båda axlarna
+    if (refLines) {
+      const col = refLines.color || FARG.bla;
+      const [xa, xb] = xScale.domain(), [ya, yb] = yScale.domain();
+      const etikett = (text, ex, ey, anchor) => refGroup.append("text")
+        .attr("x", ex).attr("y", ey).attr("text-anchor", anchor)
+        .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 700).attr("fill", col)
+        .attr("stroke", "#fff").attr("stroke-width", 3).attr("stroke-linejoin", "round").style("paint-order", "stroke")
+        .text(text);
+      if (refLines.x && refLines.x.value >= xa && refLines.x.value <= xb) {
+        const vx = xScale(refLines.x.value);
+        refGroup.append("line").attr("x1", vx).attr("x2", vx).attr("y1", yScale(yb)).attr("y2", yScale(ya))
+          .attr("stroke", col).attr("stroke-width", 1.2).attr("stroke-dasharray", "5,4");
+        if (refLines.x.label) etikett(refLines.x.label, vx + 5, yScale(yb) + 12, "start");
+      }
+      if (refLines.y && refLines.y.value >= ya && refLines.y.value <= yb) {
+        const vy = yScale(refLines.y.value);
+        refGroup.append("line").attr("x1", xScale(xa)).attr("x2", xScale(xb)).attr("y1", vy).attr("y2", vy)
+          .attr("stroke", col).attr("stroke-width", 1.2).attr("stroke-dasharray", "5,4");
+        if (refLines.y.label) etikett(refLines.y.label, xScale(xb) - 4, vy - 6, "end");
+      }
+    }
     if (!refDiagonal) return;
     const cfg = (typeof refDiagonal === "object") ? refDiagonal : {};
     const col = cfg.color || FARG.noll;
@@ -261,22 +300,19 @@ export function scatterplot(data, {
       const isHl = isHighlighted(lbl);
       const ptColor = isHl ? getPointColor(d) : "#666";
       drawTrace(pinnedTraceGroup, lbl, ptColor, { opacity: 0.6, width: 1.8 });
-      if (!isHl) {
+      if (!harEtikett(lbl)) {
         pinnedLabelsGroup.append("text")
           .attr("class", "pinned-label").attr("data-label", lbl)
           .attr("x", xScale(d[x])).attr("y", yScale(d[y]) - pointRadius - 8)
           .attr("text-anchor", "middle")
           .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 700)
           .attr("fill", ptColor).text(lbl);
-      } else {
-        labelsGroup.select(`.label-text[data-label="${lbl}"]`).attr("font-weight", 700).attr("font-size", 13);
-        labelsGroup.select(`.label-connector[data-label="${lbl}"]`).attr("stroke-width", 2).attr("stroke-opacity", 0.7);
-      }
+      } else markeraEtikett(lbl, true);
     }
   }
 
   function updatePinnedPointStyles() {
-    pointsGroup.selectAll("circle").each(function () {
+    pointsGroup.selectAll("circle:not(.point-ring)").each(function () {
       const el = d3.select(this);
       const elLabel = el.attr("data-label");
       const isPinned = pinnedTraces.has(elLabel);
@@ -293,7 +329,6 @@ export function scatterplot(data, {
     labelsGroup.selectAll("*").remove();
     hoverGroup.selectAll("*").remove();
     hideHoverTrace();
-    redrawPinnedTraces();
 
     const currentData = getDataForTime(currentTime);
     const highlightedData = currentData.filter(d => label ? isHighlighted(d[label]) : true);
@@ -303,7 +338,7 @@ export function scatterplot(data, {
       pointsGroup.append("circle")
         .attr("class", "point-muted").attr("data-label", d[label])
         .attr("cx", xScale(d[x])).attr("cy", yScale(d[y])).attr("r", pointRadius - 2)
-        .attr("fill", mutedColor).attr("fill-opacity", 0.6)
+        .attr("fill", mutedColor)   // Grön 3 i full färg (manualen: ingen ändrad opacitet)
         .attr("stroke", "#fff").attr("stroke-width", 1)
         .style("cursor", "pointer");
     });
@@ -315,136 +350,75 @@ export function scatterplot(data, {
         .attr("stroke", "#fff").attr("stroke-width", 2)
         .style("cursor", "pointer");
     });
+    // Inringade punkter (ring): en svart ring runt punkten, ritad ovanpå de andra (2026-12-02)
+    const ringData = label ? currentData.filter(d => ringSet.has(d[label])) : [];
+    ringData.forEach(d => {
+      pointsGroup.append("circle")
+        .attr("class", "point-ring").attr("data-label", d[label])
+        .attr("cx", xScale(d[x])).attr("cy", yScale(d[y])).attr("r", pointRadius + 5)
+        .attr("fill", "none").attr("stroke", FARG.ink).attr("stroke-width", 1.8)
+        .style("pointer-events", "none");
+    });
 
-    if (label && labelAll && currentData.length <= 40) drawLabels(currentData);
+    if (label && labelAll && currentData.length <= 60) drawLabels(currentData);
     else if (label && highlightedData.length > 0 && highlightedData.length <= 15) drawLabels(highlightedData);
+    else if (ringData.length) drawLabels(ringData);
+    redrawPinnedTraces();          // efter etiketterna, så att spårets namn inte ritas dubbelt
     if (pinnedTraces.size > 0) updatePinnedPointStyles();
     if (selectorPanel) selectorPanel.update();
   };
 
-  // ── Etikettplacering med kollisionshantering ──
+  // ── Etiketter (2026-12-01, efter Our World in Data; placeraEtiketter i grafRam.js) ──
+  // Version 2 (Robin: "alltid en connector till punkten"): varje etikett har en ledlinje i den vinkel
+  // som ger bäst plats, med kort vågrät ansats in mot texten. De markerade (Halland, valda län)
+  // placeras först och får gå längre ut; övriga visas bara om de ryms utan att täcka något, annars
+  // vid hovring. Långa namn bryts på tre rader. Vit kontur under text och ledlinje.
   function drawLabels(pointData) {
-    const labelFontSize = 11;
-    const labelPadding = 4;
-    const pointPadding = 4;
     const currentData = getDataForTime(currentTime);
-    const allPointPositions = currentData.map(d => ({
-      x: xScale(d[x]), y: yScale(d[y]),
-      r: isHighlighted(d[label]) ? pointRadius : pointRadius - 2
-    }));
-
-    const labels = pointData.map(d => {
+    // vikt: att täcka en nedtonad punkt kostar mindre än att täcka en markerad
+    const hinder = currentData.map(d => ({ x: xScale(d[x]), y: yScale(d[y]), r: isHighlighted(d[label]) ? pointRadius : pointRadius - 2, vikt: isHighlighted(d[label]) ? 1 : 0.6 }));
+    const cx = d3.mean(hinder, h => h.x), cy = d3.mean(hinder, h => h.y);
+    const poster = pointData.map(d => {
+      const hl = isHighlighted(d[label]);
+      const ringad = ringSet.has(d[label]);
       const px = xScale(d[x]), py = yScale(d[y]);
+      // Med färggrupper och inringning (kapitel 02) står bara de inringade namnen i fet stil
+      const fet = ringSet.size ? ringad : hl;
       return {
-        data: d, name: d[label], px, py,
-        labelWidth: d[label].length * 6.5 + 10, labelHeight: 14,
-        labelX: px, labelY: py - pointRadius - 14,
-        hl: isHighlighted(d[label]),
-        color: isHighlighted(d[label]) ? getPointColor(d) : FARG.mjuk   // nedtonade punkter (labelAll) får grå text
+        d, name: d[label], px, py, r: ringad ? pointRadius + 5 : hl ? pointRadius : pointRadius - 2, text: d[label], hl: fet, maste: hl || ringad,
+        // smal figur: smalare etiketter på fler rader (annars ryms de inte bredvid punkten)
+        stil: { size: fet ? 12 : 11, weight: fet ? 700 : 400 }, maxB: Math.max(115, Math.min(140, (plotRight - axisLeft) * 0.4)),
+        // markerade först, sedan de som ligger längst från mitten (de mest avvikande)
+        prio: (ringad ? 2e6 : 0) + (hl ? 1e6 : 0) + Math.hypot(px - cx, py - cy),
+        // med färggrupper skrivs namnen i svart (text i textfärg, markören bär gruppen)
+        color: ringSet.size ? FARG.ink : (hl ? getPointColor(d) : FARG.ink)
       };
     });
-
-    function rectOverlapsPoint(rx, ry, rw, rh, pt) {
-      const closestX = Math.max(rx - rw / 2, Math.min(pt.x, rx + rw / 2));
-      const closestY = Math.max(ry - rh / 2, Math.min(pt.y, ry + rh / 2));
-      return (closestX - pt.x) ** 2 + (closestY - pt.y) ** 2 < (pt.r + pointPadding) ** 2;
-    }
-    function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
-      return Math.abs(ax - bx) < (aw + bw) / 2 + labelPadding && Math.abs(ay - by) < (ah + bh) / 2 + 2;
-    }
-    function getPositionPenalty(lp, testX, testY, otherLabels) {
-      let penalty = Math.sqrt((testX - lp.px) ** 2 + (testY - lp.py) ** 2) * 0.5;
-      for (const pt of allPointPositions) {
-        if (Math.abs(pt.x - lp.px) < 1 && Math.abs(pt.y - lp.py) < 1) continue;
-        if (rectOverlapsPoint(testX, testY, lp.labelWidth, lp.labelHeight, pt)) penalty += 1000;
-      }
-      for (const other of otherLabels) {
-        if (other === lp) continue;
-        if (rectsOverlap(testX, testY, lp.labelWidth, lp.labelHeight, other.labelX, other.labelY, other.labelWidth, other.labelHeight)) penalty += 500;
-      }
-      if (testX - lp.labelWidth / 2 < axisLeft) penalty += 200;
-      if (testX + lp.labelWidth / 2 > plotRight) penalty += 200;
-      if (testY - lp.labelHeight / 2 < marginTop) penalty += 200;
-      if (testY + lp.labelHeight / 2 > height - marginBottom) penalty += 200;
-      return penalty;
-    }
-
-    const offsets = [
-      { dx: 0, dy: -pointRadius - 14 }, { dx: 0, dy: pointRadius + 14 },
-      { dx: pointRadius + 20, dy: 0 }, { dx: -pointRadius - 20, dy: 0 },
-      { dx: pointRadius + 15, dy: -12 }, { dx: -pointRadius - 15, dy: -12 },
-      { dx: pointRadius + 15, dy: 12 }, { dx: -pointRadius - 15, dy: 12 }
-    ];
-    const sortedLabels = [...labels].sort((a, b) => {
-      const ae = Math.min(a.px - axisLeft, plotRight - a.px, a.py - marginTop, height - marginBottom - a.py);
-      const be = Math.min(b.px - axisLeft, plotRight - b.px, b.py - marginTop, height - marginBottom - b.py);
-      return ae - be;
-    });
-    const placedLabels = [];
-    for (const lp of sortedLabels) {
-      let bestX = lp.px, bestY = lp.py - pointRadius - 14, bestPenalty = Infinity;
-      for (const o of offsets) {
-        const p = getPositionPenalty(lp, lp.px + o.dx, lp.py + o.dy, placedLabels);
-        if (p < bestPenalty) { bestPenalty = p; bestX = lp.px + o.dx; bestY = lp.py + o.dy; }
-      }
-      lp.labelX = bestX; lp.labelY = bestY;
-      placedLabels.push(lp);
-    }
-
-    for (let iter = 0; iter < 30; iter++) {
-      let totalMovement = 0;
-      for (const lp of labels) {
-        let fx = 0, fy = 0;
-        for (const other of labels) {
-          if (other === lp) continue;
-          const dx = lp.labelX - other.labelX, dy = lp.labelY - other.labelY;
-          const minDistX = (lp.labelWidth + other.labelWidth) / 2 + labelPadding;
-          const minDistY = (lp.labelHeight + other.labelHeight) / 2 + 2;
-          if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
-            fx += (dx === 0 ? 0.1 : Math.sign(dx)) * (minDistX - Math.abs(dx)) * 0.3;
-            fy += (dy === 0 ? 0.1 : Math.sign(dy)) * (minDistY - Math.abs(dy)) * 0.3;
-          }
-        }
-        for (const pt of allPointPositions) {
-          if (Math.abs(pt.x - lp.px) < 1 && Math.abs(pt.y - lp.py) < 1) continue;
-          const dx = lp.labelX - pt.x, dy = lp.labelY - pt.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const minDist = pt.r + Math.max(lp.labelWidth, lp.labelHeight) / 2 + pointPadding;
-          if (dist < minDist && dist > 0) {
-            const force = (minDist - dist) * 0.5;
-            fx += (dx / dist) * force; fy += (dy / dist) * force;
-          }
-        }
-        fx += (lp.px - lp.labelX) * 0.02;
-        fy += (lp.py - pointRadius - 14 - lp.labelY) * 0.01;
-        lp.labelX += fx; lp.labelY += fy;
-        totalMovement += Math.abs(fx) + Math.abs(fy);
-        lp.labelX = Math.max(axisLeft + lp.labelWidth / 2 + 2, Math.min(plotRight - lp.labelWidth / 2 - 2, lp.labelX));
-        lp.labelY = Math.max(marginTop + 8, Math.min(height - marginBottom - 10, lp.labelY));
-      }
-      if (totalMovement < 0.5) break;
-    }
-
-    labels.forEach(lp => {
-      const dx = lp.labelX - lp.px, dy = lp.labelY - lp.py;
-      if (Math.abs(dx) > 15 || Math.abs(dy) > 20) {
-        const angle = Math.atan2(dy, dx);
-        labelsGroup.append("line")
-          .attr("class", "label-connector").attr("data-label", lp.name)
-          .attr("x1", lp.px + Math.cos(angle) * (pointRadius + 2))
-          .attr("y1", lp.py + Math.sin(angle) * (pointRadius + 2))
-          .attr("x2", lp.labelX - Math.cos(angle) * (lp.labelWidth / 2 - 2))
-          .attr("y2", lp.labelY - Math.sign(dy) * 2)
-          .attr("stroke", lp.color).attr("stroke-width", 1).attr("stroke-opacity", 0.4);
-      }
-      labelsGroup.append("text")
+    placeraEtiketter(poster, { granser: { x0: axisLeft + 2, x1: plotRight - 2, y0: marginTop, y1: height - marginBottom - 2 }, hinder });
+    // Ledlinjerna först, texterna ovanpå (textens vita kontur ska ligga över andra linjer)
+    const synliga = poster.filter(lp => lp.lage);
+    synliga.forEach(lp => ritaLedlinje(labelsGroup, lp.lage.streck, { farg: lp.color, bredd: lp.hl ? 1 : 0.8, namn: lp.name }));
+    synliga.forEach(lp => {
+      const L = lp.lage;
+      const txt = labelsGroup.append("text")
         .attr("class", "label-text").attr("data-label", lp.name)
-        .attr("x", lp.labelX).attr("y", lp.labelY)
-        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
-        .attr("font-size", labelFontSize).attr("font-family", TYP.ui).attr("font-weight", lp.hl ? 600 : 500)
-        .attr("fill", lp.color).text(lp.name);
+        .attr("text-anchor", L.anchor)
+        .attr("font-size", L.size).attr("font-family", TYP.ui).attr("font-weight", lp.stil.weight)
+        .attr("data-weight", lp.stil.weight)
+        .attr("fill", lp.color)
+        .attr("stroke", "#fff").attr("stroke-width", 3).attr("stroke-linejoin", "round").style("paint-order", "stroke");
+      L.rader.forEach((r, i) => txt.append("tspan").attr("x", L.x).attr("y", L.y + i * L.radH + L.size * 0.9).text(r));
     });
   }
+  // Etikettens och ledlinjens markering vid hovring och låsta spår (storleken ändras inte, så att
+  // texten inte växer in i grannarna)
+  function markeraEtikett(namn, pa) {
+    labelsGroup.selectAll(".label-text").filter(function () { return this.getAttribute("data-label") === namn; })
+      .attr("font-weight", function () { return pa ? 700 : this.getAttribute("data-weight"); });
+    labelsGroup.selectAll(".label-connector").filter(function () { return this.getAttribute("data-label") === namn; })
+      .attr("stroke-width", function () { return pa ? 1.6 : this.getAttribute("data-bredd"); });
+  }
+  function harEtikett(namn) { return !labelsGroup.selectAll(".label-text").filter(function () { return this.getAttribute("data-label") === namn; }).empty(); }
 
   // ── Hover ──
   function handlePointHover(d, show) {
@@ -457,20 +431,19 @@ export function scatterplot(data, {
     if (show) {
       if (time && lbl) showHoverTrace(lbl, ptColor);
       if (!isPinned) {
-        pointsGroup.selectAll("circle").each(function () {
+        pointsGroup.selectAll("circle:not(.point-ring)").each(function () {
           const el = d3.select(this);
           if (el.attr("data-label") === lbl) el.attr("r", pointRadius + 3).attr("stroke", FARG.ink).attr("stroke-width", 2.5);
         });
       }
-      if (!isHl) {
+      if (!harEtikett(lbl)) {
         hoverGroup.append("text")
           .attr("x", xScale(d[x])).attr("y", yScale(d[y]) - pointRadius - 8).attr("text-anchor", "middle")
-          .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 600)
-          .attr("fill", ptColor).text(lbl);
-      } else {
-        labelsGroup.select(`.label-text[data-label="${lbl}"]`).attr("font-weight", 700).attr("font-size", 13);
-        labelsGroup.select(`.label-connector[data-label="${lbl}"]`).attr("stroke-width", 2).attr("stroke-opacity", 0.7);
-      }
+          .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 700)
+          .attr("fill", isHl ? ptColor : FARG.ink)
+          .attr("stroke", "#fff").attr("stroke-width", 3).attr("stroke-linejoin", "round").style("paint-order", "stroke")
+          .text(lbl);
+      } else markeraEtikett(lbl, true);
 
       const rubrik = `${lbl || ""}${color && d[color] ? ` <span style="font-weight:400;color:${FARG.mjuk}">${d[color]}</span>` : ""}${time ? ` <span style="font-weight:400;color:${FARG.mjuk}">· ${d[time]}</span>` : ""}`;
       avlasning.visa(tooltipHtml(rubrik, [
@@ -479,7 +452,7 @@ export function scatterplot(data, {
       ], { extra: time ? (isPinned ? "Klicka för att ta bort spåret" : "Klicka för att låsa spåret") : null }));
     } else {
       hideHoverTrace();
-      pointsGroup.selectAll("circle").each(function () {
+      pointsGroup.selectAll("circle:not(.point-ring)").each(function () {
         const el = d3.select(this);
         const elLabel = el.attr("data-label");
         const elIsHl = isHighlighted(elLabel);
@@ -487,14 +460,8 @@ export function scatterplot(data, {
         else el.attr("r", elIsHl ? pointRadius : pointRadius - 2).attr("stroke", "#fff").attr("stroke-width", elIsHl ? 2 : 1);
       });
       labelsGroup.selectAll(".label-text").each(function () {
-        const el = d3.select(this);
-        if (pinnedTraces.has(el.attr("data-label"))) el.attr("font-weight", 700).attr("font-size", 13);
-        else el.attr("font-weight", 600).attr("font-size", 11);
-      });
-      labelsGroup.selectAll(".label-connector").each(function () {
-        const el = d3.select(this);
-        if (pinnedTraces.has(el.attr("data-label"))) el.attr("stroke-width", 2).attr("stroke-opacity", 0.7);
-        else el.attr("stroke-width", 1).attr("stroke-opacity", 0.4);
+        const n = this.getAttribute("data-label");
+        markeraEtikett(n, pinnedTraces.has(n));
       });
       avlasning.rensa();
     }
@@ -525,11 +492,11 @@ export function scatterplot(data, {
     .attr("class", "reset-btn")
     .style("cursor", "pointer").style("opacity", 0).style("pointer-events", "none")
     .on("click", resetZoom)
-    .on("mouseenter", function () { d3.select(this).select("rect").attr("fill", "#f3f5f4"); })
+    .on("mouseenter", function () { d3.select(this).select("rect").attr("fill", "#e3f4e2"); })
     .on("mouseleave", function () { d3.select(this).select("rect").attr("fill", "#fff"); });
   resetBtnGroup.append("rect")
     .attr("x", -resetWidth / 2).attr("y", -13).attr("width", resetWidth).attr("height", 20).attr("rx", 10)
-    .attr("fill", "#fff").attr("stroke", "#dfe2e0");
+    .attr("fill", "#fff").attr("stroke", "#d6d6d6");
   resetBtnGroup.append("text")
     .attr("x", 0).attr("y", 0.5).attr("text-anchor", "middle")
     .attr("font-family", TYP.ui).attr("font-size", 10.5).attr("font-weight", 500)

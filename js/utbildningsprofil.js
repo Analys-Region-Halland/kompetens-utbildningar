@@ -52,14 +52,15 @@ export const sv = (v, d = 0) => v == null || Number.isNaN(+v) ? "–"
 export const tecken = (v, d = 0) => v == null || Number.isNaN(+v) ? "–"
   : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${sv(Math.abs(v), d)}`;
 
-// SCB:s bedömningsskala, från stor brist till stort överskott. Samma färger som i
-// kapitel 04 (utbildning/index.qmd): brist i rött och orange, balans i grått, överskott i blått.
+// SCB:s bedömningsskala, från stor brist till stort överskott, i Region Hallands palett (2026-12-01):
+// brist i Röd 1–3, balans i Grå 1, överskott i Blå 3–1. Samma som i kapitel 04 (utbildning/index.qmd).
+// Täckningsbanden nedan har manualens ljusaste toner (inga toningar med vitt).
 export const STATUSSKALA = [
   { namn: "Stor brist", farg: "#A51300", typ: "brist" },
-  { namn: "Brist", farg: "#FF7E00", typ: "brist" },
-  { namn: "Viss brist", farg: "#F2B26B", typ: "brist" },
+  { namn: "Brist", farg: "#FF5F4A", typ: "brist" },
+  { namn: "Viss brist", farg: "#FFBFC1", typ: "brist" },
   { namn: "Balans", farg: "#83888A", typ: "balans" },
-  { namn: "Visst överskott", farg: "#7CC8F2", typ: "overskott" },
+  { namn: "Visst överskott", farg: "#A2D9F8", typ: "overskott" },
   { namn: "Överskott", farg: "#2DB8F6", typ: "overskott" },
   { namn: "Stort överskott", farg: "#004990", typ: "overskott" }
 ];
@@ -68,14 +69,14 @@ export const STATUSSKALA = [
 // brist och överskott som balansen). Tonerna är skalans färger blandade med vitt; under fälten står
 // de tre huvudgrupperna i skalans färg. Gränserna är SCB:s huvudregel (inte initial brist).
 export function tackningsband(lo = 40, hi = 200) {
-  const ton = { "Stor brist": "#F4E3E0", "Brist": "#FFEDDB", "Viss brist": "#FDF1E4", "Balans": "#F0F1F1",
-    "Visst överskott": "#EAF6FD", "Överskott": "#E2F5FE", "Stort överskott": "#E0E9F2" };
+  const ton = { "Stor brist": "#FFBFC1", "Brist": "#FEE6E7", "Viss brist": "#FEF8E8", "Balans": "#FFFFFF",
+    "Visst överskott": "#E2F6FF", "Överskott": "#E8EBFF", "Stort överskott": "#A2D9F8" };
   const gr = [lo, 70, 85, 90, 110, 115, 130, hi];
   return [
     ...STATUSSKALA.map((s, i) => ({ from: gr[i], to: gr[i + 1], fill: ton[s.namn], namn: s.namn })),
-    { from: lo, to: 90, label: "Brist", labelFill: "#B54708" },
-    { from: 90, to: 110, label: "Balans", labelFill: "#5b6360" },
-    { from: 110, to: hi, label: "Överskott", labelFill: "#1D4E89" }
+    { from: lo, to: 90, label: "Brist", labelFill: "#A51300" },
+    { from: 90, to: 110, label: "Balans", labelFill: "#000000" },
+    { from: 110, to: hi, label: "Överskott", labelFill: "#004990" }
   ];
 }
 export const statusIndex = (b) => { const i = STATUSSKALA.findIndex((s) => s.namn === b); return i < 0 ? 99 : i; };
@@ -378,7 +379,8 @@ export function forandringAntal(alla, utbildning) {
 export function pendlingsfarger(rader) {
   const n = rader.find((r) => r.grupp === "Nettopendling");
   return { "Bor och arbetar i Halland": "#00664D", "Pendlar ut": "#FF7E00", "Pendlar in": "#2DB8F6",
-    "Nettopendling": n && n.antal < 0 ? "#B83A26" : "#0E7259" };
+    // Minus i Röd 2 och plus i Grön 1: olika ljushet, så att de skiljs åt också utan färgseende
+    "Nettopendling": n && n.antal < 0 ? "#FF5F4A" : "#00664D" };
 }
 
 // Prognosen: SCB:s ord är tillgång, och det är det ordet texterna använder

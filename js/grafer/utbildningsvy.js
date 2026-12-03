@@ -53,7 +53,7 @@ export function utbildningsvy(data, {
   colorBy = null,
   colorMap = null,
   primaryColor = null,
-  secondaryColor = "#999999",
+  secondaryColor = "#004990",
   estimated = null,
   estimatedLabel = "Uppskattat värde",
   stem = "pair",              // "pair" | "ref"
@@ -68,7 +68,10 @@ export function utbildningsvy(data, {
   info = null,
   logo = null,
   embedded = false,           // true = bara grafytan, utan ram, rubrik och verktyg (för nivapaneler.js)
-  legendHide = null           // namn som inte ska stå i legenden (de står i färg i undertiteln), 2026-11-19
+  legendHide = null,          // namn som inte ska stå i legenden (de står i färg i undertiteln), 2026-11-19
+  sortBy = null,              // fält att sortera raderna efter inom varje grupp (2026-12-01)
+  sortDesc = true,
+  tipFields = null            // fler tal i tooltipen, utöver panelernas: [{ field, label, format }] (2026-12-01)
 } = {}) {
   const W = width || ritbredd(embedded ? 740 : 780);
   const smal = arSmal(W);
@@ -88,8 +91,21 @@ export function utbildningsvy(data, {
     const r = rader[radIndex.get(k)];
     if (arPrimar(d)) r.p = d; else if (arSekundar(d)) r.s = d;
   }
+  // Sortering efter ett fält i huvudserien, inom varje grupp (grupperna i datans ordning).
+  // Används när måttet växlas (nivapaneler, matt) så att raderna följer det valda måttet.
+  if (sortBy) {
+    const gruppOrdning = new Map();
+    rader.forEach((r) => { if (!gruppOrdning.has(r.grupp)) gruppOrdning.set(r.grupp, gruppOrdning.size); });
+    const v = (r) => (r.p && r.p[sortBy] != null ? +r.p[sortBy] : null);
+    rader.sort((a, b) => {
+      const g = gruppOrdning.get(a.grupp) - gruppOrdning.get(b.grupp);
+      if (g) return g;
+      if (v(a) == null || v(b) == null) return (v(a) == null) - (v(b) == null);
+      return sortDesc ? v(b) - v(a) : v(a) - v(b);
+    });
+  }
 
-  const huvudFarg = primaryColor || "#2E4D96";
+  const huvudFarg = primaryColor || "#00664D";
   const fargFor = (d) => {
     if (colorBy && colorMap && d && colorMap[d[colorBy]]) return colorMap[d[colorBy]];
     return huvudFarg;
@@ -114,7 +130,13 @@ export function utbildningsvy(data, {
     }
     const fmt = p.format || autoFmt(varden);
     let [lo, hi] = p.domain || d3.extent(varden.concat(p.ref != null ? [p.ref] : []));
-    if (!p.domain) { const pad = Math.max((hi - lo) * 0.04, 0.5); lo = Math.max(0, lo - pad); hi = hi + pad; }
+    // Negativa värden (balans i antal, 2026-12-01) klipps inte vid noll, och får extra luft
+    // till vänster så att värdeetiketten inte går in i radetiketterna
+    if (!p.domain) {
+      const pad = Math.max((hi - lo) * 0.04, 0.5);
+      lo = lo >= 0 ? Math.max(0, lo - pad) : lo - (valueLabels ? Math.max((hi - lo) * 0.12, 0.5) : pad);
+      hi = hi + pad;
+    }
     const x = d3.scaleLinear().domain([lo, hi]).range([panelX0(i) + 6, panelX0(i) + panelW - 6]).nice();
     let ticks = x.ticks(smal ? 3 : 5);
     while (ticks.length > 2 && Math.abs(x(ticks[1]) - x(ticks[0])) < 44) ticks = ticks.filter((_, j) => j % 2 === 0);
@@ -227,11 +249,14 @@ export function utbildningsvy(data, {
   const visaTip = (event, r) => {
     const rubrik = r.label + (r.grupp ? `<br><span style="font-weight:400">${r.grupp}</span>` : "");
     const rows = [];
-    for (const p of pinfo) {
-      const pre = nP > 1 && p.label ? `${p.label}: ` : "";
-      if (r.p) rows.push({ namn: pre + (primary ?? (p.label || "")), varde: r.p[p.field] == null ? "uppgift saknas" : p.fmt(r.p[p.field]), farg: fargFor(r.p), fokus: true });
+    const flera = nP > 1 || (tipFields && tipFields.length);
+    const tipPoster = [...pinfo, ...(tipFields || []).map((t) => ({ ...t, fmt: t.format || autoFmt(rader.flatMap((rr) => [rr.p, rr.s]).filter(Boolean).map((d) => d[t.field])) }))];
+    tipPoster.forEach((p, i) => {
+      const pre = flera && p.label ? `${p.label}${series && primary != null ? ": " : ""}` : "";
+      const fokus = i < nP;
+      if (r.p) rows.push({ namn: series && primary != null ? pre + primary : (pre || p.label || ""), varde: r.p[p.field] == null ? "uppgift saknas" : p.fmt(r.p[p.field]), farg: fargFor(r.p), fokus });
       if (r.s) rows.push({ namn: pre + secondary, varde: r.s[p.field] == null ? "uppgift saknas" : p.fmt(r.s[p.field]), farg: secondaryColor });
-    }
+    });
     let extra = null;
     if (colorBy && r.p) extra = String(r.p[colorBy]);
     if (arUppskattad(r.p)) extra = (extra ? extra + ". " : "") + estimatedLabel + ".";
@@ -251,7 +276,7 @@ export function utbildningsvy(data, {
     const cy = b.y + b.h / 2;
     const g = gRader.append("g");
     const bg = g.append("rect").attr("x", 0).attr("y", b.y).attr("width", W - marginRight + 8).attr("height", b.h)
-      .attr("fill", "#f2f4f3").attr("opacity", 0);
+      .attr("fill", "#e3f4e2").attr("opacity", 0);
 
     const t = g.append("text").attr("x", 0).attr("y", cy - (b.lines.length - 1) * 7).attr("dy", "0.35em")
       .attr("font-family", TYP.ui).attr("font-size", labelOpts.size).attr("fill", FARG.ink);

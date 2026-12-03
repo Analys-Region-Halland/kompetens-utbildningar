@@ -44,9 +44,9 @@ export function createExportSvg(chartSvg, {
     titleEl.setAttribute("x", "14");
     titleEl.setAttribute("y", "22");
     titleEl.setAttribute("font-size", "18px");
-    titleEl.setAttribute("font-weight", "500");
-    titleEl.setAttribute("font-family", "'Source Serif 4', Georgia, serif");
-    titleEl.setAttribute("fill", "#1f2422");
+    titleEl.setAttribute("font-weight", "700");
+    titleEl.setAttribute("font-family", "Arial, 'Helvetica Neue', Helvetica, sans-serif");
+    titleEl.setAttribute("fill", "#000000");
     titleEl.textContent = title;
     exportSvg.appendChild(titleEl);
     yOffset += titleHeight;
@@ -59,8 +59,8 @@ export function createExportSvg(chartSvg, {
     subtitleEl.setAttribute("y", String(yOffset + 16));
     subtitleEl.setAttribute("font-size", "12px");
     subtitleEl.setAttribute("font-weight", "400");
-    subtitleEl.setAttribute("font-family", "'IBM Plex Sans', -apple-system, sans-serif");
-    subtitleEl.setAttribute("fill", "#3d4341");
+    subtitleEl.setAttribute("font-family", "Arial, 'Helvetica Neue', Helvetica, sans-serif");
+    subtitleEl.setAttribute("fill", "#000000");
     if (subtitleDelar && subtitleDelar.length) {
       // Serienamn som står i färg i undertiteln (grafRam.js, namnIText) behåller färgen
       subtitleDelar.forEach((d) => {
@@ -123,8 +123,8 @@ export function createExportSvg(chartSvg, {
     captionEl.setAttribute("y", String(totalHeight - 8));
     captionEl.setAttribute("font-size", "10px");
     captionEl.setAttribute("font-weight", "400");
-    captionEl.setAttribute("font-family", "'IBM Plex Sans', -apple-system, sans-serif");
-    captionEl.setAttribute("fill", "#8a8f8d");
+    captionEl.setAttribute("font-family", "Arial, 'Helvetica Neue', Helvetica, sans-serif");
+    captionEl.setAttribute("fill", "#000000");
     captionEl.textContent = caption;
     exportSvg.appendChild(captionEl);
   }

@@ -49,8 +49,8 @@ function laddaMaplibre() {
 }
 
 // ── Konstanter ──────────────────────────────────────────────────────────────
-export const KOMMUNFARG = { "1384": "#0C8C7E", "1383": "#004990", "1382": "#FF7E00",
-  "1380": "#A51300", "1381": "#8cd211", "1315": "#7b2d8e" };
+export const KOMMUNFARG = { "1384": "#00664D", "1383": "#004990", "1382": "#FF7E00",
+  "1380": "#A51300", "1381": "#00ab60", "1315": "#433c9d" };
 const HALLAND = ["1384", "1383", "1382", "1380", "1381", "1315"];
 const LAN = { "01": "Stockholm", "03": "Uppsala", "04": "Södermanland", "05": "Östergötland", "06": "Jönköping",
   "07": "Kronoberg", "08": "Kalmar", "09": "Gotland", "10": "Blekinge", "12": "Skåne", "13": "Halland",
@@ -59,10 +59,10 @@ const LAN = { "01": "Stockholm", "03": "Uppsala", "04": "Södermanland", "05": "
 // Förändring i procent 2000–2024: minskning orange, ökning i blå steg
 const KLASSER = [
   { t: "Minskat",           farg: "#FF7E00", test: (r) => r.chg < 0 },
-  { t: "Ökat under 50 %",   farg: "#8FD0F4", test: (r) => r.pct != null && r.pct < 50 },
+  { t: "Ökat under 50 %",   farg: "#A2D9F8", test: (r) => r.pct != null && r.pct < 50 },
   { t: "Ökat 50–99 %",      farg: "#2DB8F6", test: (r) => r.pct != null && r.pct < 100 },
-  { t: "Ökat 100–199 %",    farg: "#1C7FC0", test: (r) => r.pct != null && r.pct < 200 },
-  { t: "Ökat 200 % eller mer, eller nytt", farg: "#0B3A6E", test: () => true }
+  { t: "Ökat 100–199 %",    farg: "#2DB8F6", test: (r) => r.pct != null && r.pct < 200 },
+  { t: "Ökat 200 % eller mer, eller nytt", farg: "#004990", test: () => true }
 ];
 const klass = (r) => KLASSER.find((k) => k.test(r));
 const MAX_KM = 220;                  // längre relationer listas men ritas inte
@@ -96,7 +96,7 @@ function spark(serie, farg) {
   const pts = serie.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const brott = x(19.5);   // metodbytet 2019/2020
   return `<svg class="pr-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">` +
-    `<line x1="${brott}" x2="${brott}" y1="1" y2="${h - 1}" stroke="#c9cccb" stroke-width="0.8" stroke-dasharray="1.5,1.5"/>` +
+    `<line x1="${brott}" x2="${brott}" y1="1" y2="${h - 1}" stroke="#d6d6d6" stroke-width="0.8" stroke-dasharray="1.5,1.5"/>` +
     `<polygon points="${p},${h - p} ${pts} ${w - p},${h - p}" fill="${farg}" opacity="0.14"/>` +
     `<polyline points="${pts}" fill="none" stroke="${farg}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<circle cx="${x(n - 1)}" cy="${y(serie[n - 1])}" r="2.2" fill="${farg}"/></svg>`;
@@ -189,7 +189,7 @@ export function relationskarta({
     return { type: "FeatureCollection", features: [...syns].map((k) => {
       const o = ORT.get(k);
       const hl = HALLAND.includes(k);
-      return { type: "Feature", properties: { kod: k, namn: o.namn, hl, farg: hl ? KOMMUNFARG[k] : "#8a8f8d",
+      return { type: "Feature", properties: { kod: k, namn: o.namn, hl, farg: hl ? KOMMUNFARG[k] : "#83888a",
         vald: k === state.kom, v: hl ? 1e9 : (vikt.get(k) || 0), etikett: hl || (vikt.get(k) || 0) >= (state.kom ? 60 : 250) },
         geometry: { type: "Point", coordinates: [o.lon, o.lat] } };
     }) };
@@ -232,7 +232,7 @@ export function relationskarta({
       `<tr><td>${namn(r.a)} → ${namn(r.b)}</td><td>${fmt(r.ab)}</td></tr>` +
       `<tr><td>${namn(r.b)} → ${namn(r.a)}</td><td>${fmt(r.ba)}</td></tr>` +
       `<tr><td>Pendlare 2000</td><td>${fmt(r.t0)}</td></tr>` +
-      `<tr class="akt"><td>Förändring</td><td><span style="color:${k.farg === "#8FD0F4" ? "#1C7FC0" : k.farg}">${fmtT(r.chg)}${r.pct != null ? ` (${fmtT(r.pct)} %)` : " (ny)"}</span></td></tr></table>` +
+      `<tr class="akt"><td>Förändring</td><td><span style="color:${k.farg === "#A2D9F8" ? "#2DB8F6" : k.farg}">${fmtT(r.chg)}${r.pct != null ? ` (${fmtT(r.pct)} %)` : " (ny)"}</span></td></tr></table>` +
       `<div class="pr-pop-rang"><b>${ord(r.rF)}</b> största ökningen och <b>${ord(r.rS)}</b> största relationen av ${D.n} i länet</div></div>`;
   }
 
@@ -272,7 +272,7 @@ export function relationskarta({
           `<td class="pr-tal"><b>${fmt(r.t1)}</b><small>${fmt(r.t0)} år 2000</small></td>` +
           `<td class="pr-tal pr-chg ${r.chg < 0 ? "pr-neg" : ""}">${fmtT(r.chg)}</td>` +
           `<td class="pr-tal pr-kol-pct">${r.pct != null ? fmtT(r.pct) + " %" : "ny"}</td>` +
-          `<td class="pr-kol-spark">${spark(r.s, k.farg === "#8FD0F4" ? "#1C7FC0" : k.farg)}</td>` +
+          `<td class="pr-kol-spark">${spark(r.s, k.farg === "#A2D9F8" ? "#2DB8F6" : k.farg)}</td>` +
           `<td class="pr-kol-rang"><b>${ord(r.rF)}</b>${posBar(r.rF)}</td>` +
           `<td class="pr-kol-rang pr-kol-rs"><b>${ord(r.rS)}</b>${posBar(r.rS)}</td></tr>`;
       }).join("") +
@@ -355,9 +355,9 @@ export function relationskarta({
         map.addSource("pr-nod", { type: "geojson", data: noder() });
 
         map.addLayer({ id: "pr-kommun", type: "line", source: "pr-bas", filter: ["==", ["get", "typ"], "kommun"],
-          paint: { "line-color": "#9aa4a9", "line-width": 0.7, "line-opacity": 0.7 } }, forstaSymbol);
+          paint: { "line-color": "#83888a", "line-width": 0.7, "line-opacity": 0.7 } }, forstaSymbol);
         map.addLayer({ id: "pr-lan", type: "line", source: "pr-bas", filter: ["==", ["get", "typ"], "lan"],
-          paint: { "line-color": "#26323a", "line-width": 1.4, "line-opacity": 0.7, "line-dasharray": [3, 1.6] } }, forstaSymbol);
+          paint: { "line-color": "#000000", "line-width": 1.4, "line-opacity": 0.7, "line-dasharray": [3, 1.6] } }, forstaSymbol);
         map.addLayer({ id: "pr-rel-kant", type: "line", source: "pr-rel",
           layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["-", 0, ["get", "t1"]] },
           paint: { "line-color": "#ffffff", "line-width": ["+", ["get", "w"], 1.6], "line-opacity": 0.7 } });
@@ -366,7 +366,7 @@ export function relationskarta({
           paint: { "line-color": ["get", "farg"], "line-width": ["get", "w"], "line-opacity": 0.88 } });
         map.addLayer({ id: "pr-rel-hl", type: "line", source: "pr-rel", filter: ["==", ["get", "id"], -1],
           layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": "#15202b", "line-width": ["+", ["get", "w"], 3], "line-gap-width": 0, "line-opacity": 0.9 } });
+          paint: { "line-color": "#000000", "line-width": ["+", ["get", "w"], 3], "line-gap-width": 0, "line-opacity": 0.9 } });
         map.moveLayer("pr-rel");   // färgen ovanpå den mörka konturen
         map.addLayer({ id: "pr-nod", type: "circle", source: "pr-nod",
           paint: { "circle-radius": ["case", ["get", "vald"], 8, ["get", "hl"], 5.5, 3.2],
@@ -377,7 +377,7 @@ export function relationskarta({
             "text-size": ["case", ["get", "vald"], 14.5, ["get", "hl"], 12.5, 11],
             "text-anchor": "left", "text-offset": [0.8, 0], "text-optional": true,
             "symbol-sort-key": ["-", 0, ["get", "v"]] },
-          paint: { "text-color": ["case", ["get", "hl"], "#15202b", "#4a555c"], ...halo } });
+          paint: { "text-color": ["case", ["get", "hl"], "#000000", "#000000"], ...halo } });
 
         cont.querySelector(".tk-laddar")?.remove();
         if (state.kom) zoomaTill(0);

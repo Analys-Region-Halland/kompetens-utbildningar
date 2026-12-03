@@ -16,7 +16,7 @@ import {
   skapaRam, TYP, FARG, STORLEK, SERIEFARGER,
   stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos,
   valPill, skapaTooltip, tooltipHtml, matText, axelFmt, autoFmt, ritbredd, arSmal, glesaTicks,
-  nivaKonfig, nivaValjare, legendChips, medNycklar } from "../lib/grafRam.js";
+  nivaKonfig, nivaValjare, legendChips, medNycklar, VANSTER } from "../lib/grafRam.js";
 
 // Snyggt intervall och max för värdeaxeln
 function niceScale(dataMax, targetTicks = 5) {
@@ -182,10 +182,10 @@ function stapeldiagramBas(data, {
     ? Math.min(grupperadH ? 1400 : 600, Math.max(240, marginTop + marginBottom + categories.length * pixelsPerCategory))
     : height;
 
-  let marginLeft = 18;
+  let marginLeft = VANSTER;   // etiketter och axeltal på vänsterlinjen (2026-12-01)
   if (horizontal) {
     const maxLabelW = Math.max(...categories.map(c => matText(String(c), { size: STORLEK.tickX, weight: 500 })));
-    marginLeft = 16 + maxLabelW + 10;
+    marginLeft = VANSTER + maxLabelW + 16;
   }
 
   const maxTickWidth = Math.max(...valueNice.ticks.map(t => String(formatY(t)).length)) * 6.6 + 8;
@@ -343,7 +343,7 @@ function stapeldiagramBas(data, {
           zebraGroup.append("line")
             .attr("x1", axisLeft).attr("x2", plotRight)
             .attr("y1", yMid).attr("y2", yMid)
-            .attr("stroke", "#ededed").attr("stroke-width", 1);
+            .attr("stroke", "#d6d6d6").attr("stroke-width", 1);
         }
 
         const barHeight = yScale.bandwidth();
@@ -352,10 +352,10 @@ function stapeldiagramBas(data, {
         sortedCategories.forEach(cat => {
           const isHl = isHighlighted(cat, "_all");
           barsGroup.append("text")
-            .attr("x", axisLeft - 10)
+            .attr("x", VANSTER)
             .attr("y", yScale(cat) + barHeight / 2)
             .attr("dy", "0.35em")
-            .attr("text-anchor", "end")
+            .attr("text-anchor", "start")
             .attr("font-family", TYP.ui)
             .attr("font-size", STORLEK.tickX)
             .attr("font-weight", isHl ? 500 : 400)
@@ -418,17 +418,17 @@ function stapeldiagramBas(data, {
           zebraGroup.append("line")
             .attr("x1", axisLeft).attr("x2", plotRight)
             .attr("y1", yMid).attr("y2", yMid)
-            .attr("stroke", "#ededed").attr("stroke-width", 1);
+            .attr("stroke", "#d6d6d6").attr("stroke-width", 1);
         }
 
         barsGroup.selectAll("*").remove();
         sortedCategories.forEach(cat => {
           const anyHl = groups.some(g => isHighlighted(cat, g));
           barsGroup.append("text")
-            .attr("x", axisLeft - 10)
+            .attr("x", VANSTER)
             .attr("y", yScale(cat) + yScale.bandwidth() / 2)
             .attr("dy", "0.35em")
-            .attr("text-anchor", "end")
+            .attr("text-anchor", "start")
             .attr("font-family", TYP.ui)
             .attr("font-size", STORLEK.tickX)
             .attr("font-weight", anyHl ? 500 : 400)
@@ -495,7 +495,7 @@ function stapeldiagramBas(data, {
           zebraGroup.append("line")
             .attr("x1", axisLeft).attr("x2", plotRight)
             .attr("y1", yMid).attr("y2", yMid)
-            .attr("stroke", "#ededed").attr("stroke-width", 1);
+            .attr("stroke", "#d6d6d6").attr("stroke-width", 1);
         }
 
         const barHeight = yScale.bandwidth();
@@ -511,9 +511,9 @@ function stapeldiagramBas(data, {
 
         barGroupsEnter.append("text")
           .attr("class", "bar-label")
-          .attr("x", axisLeft - 10)
+          .attr("x", VANSTER)
           .attr("dy", "0.35em")
-          .attr("text-anchor", "end")
+          .attr("text-anchor", "start")
           .attr("font-family", TYP.ui);
 
         barGroupsEnter.append("rect")
@@ -638,12 +638,12 @@ function stapeldiagramBas(data, {
     const crosshair = svg.append("line")
       .attr("class", "crosshair")
       .attr("x1", axisLeft).attr("x2", plotRight)
-      .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+      .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
       .style("opacity", 0).style("pointer-events", "none");
 
     const highlightPanel = svg.insert("rect", ".bars-group")
       .attr("class", "highlight-panel")
-      .attr("fill", "#f3f5f4").attr("stroke", "none").attr("rx", 3)
+      .attr("fill", "#e3f4e2").attr("stroke", "none").attr("rx", 3)
       .style("opacity", 0).style("pointer-events", "none");
 
     const highlightRect = svg.append("rect")
@@ -979,12 +979,12 @@ function stapeldiagramBas(data, {
     const crosshair = svg.append("line")
       .attr("class", "crosshair")
       .attr("y1", marginTop).attr("y2", height - marginBottom)
-      .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+      .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
       .style("opacity", 0).style("pointer-events", "none");
 
     const highlightPanel = svg.insert("rect", ":first-child")
       .attr("class", "highlight-panel")
-      .attr("fill", "#f3f5f4").attr("stroke", "none").attr("rx", 3)
+      .attr("fill", "#e3f4e2").attr("stroke", "none").attr("rx", 3)
       .style("opacity", 0).style("pointer-events", "none");
 
     const highlightRect = svg.append("rect")

@@ -4,7 +4,7 @@
 // =============================================================================
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
-import { skapaRam, TYP, FARG, STORLEK, xTitel, axelFmt, autoFmt, ritbredd, arSmal } from "../lib/grafRam.js";
+import { skapaRam, TYP, FARG, STORLEK, xTitel, axelFmt, autoFmt, ritbredd, arSmal, VANSTER } from "../lib/grafRam.js";
 
 export function facetStaplar(data, {
   facet = "facet",
@@ -81,7 +81,7 @@ export function facetStaplar(data, {
 
     // paneltitel
     g.append("text").attr("x", 0).attr("y", 15)
-      .attr("font-family", TYP.ui).attr("font-size", 13).attr("font-weight", 600)
+      .attr("font-family", TYP.ui).attr("font-size", 14).attr("font-weight", 700)
       .attr("fill", FARG.ink).text(f);
 
     const plot = g.append("g").attr("transform", `translate(0,${panelTop})`);
@@ -95,8 +95,8 @@ export function facetStaplar(data, {
     if (col === 0) {
       cats.forEach((c) => {
         g.append("text")
-          .attr("x", -10).attr("y", panelTop + yScale(c) + yScale.bandwidth() / 2)
-          .attr("dy", "0.35em").attr("text-anchor", "end")
+          .attr("x", VANSTER - labelW).attr("y", panelTop + yScale(c) + yScale.bandwidth() / 2)
+          .attr("dy", "0.35em").attr("text-anchor", "start")   // vänsterlinjen (2026-12-01)
           .attr("font-family", TYP.ui).attr("font-size", 11).attr("fill", FARG.text)
           .text(typeof c === "string" ? c.replace(/^\d+ /, "") : c);
       });

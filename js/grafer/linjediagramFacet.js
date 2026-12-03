@@ -194,7 +194,7 @@ export function linjediagramFacet(data, {
     bgGroup.append("rect")
       .attr("x", plotX0).attr("y", plotY0)
       .attr("width", plotX1 - plotX0).attr("height", plotY1 - plotY0)
-      .attr("fill", "#fbfcfb").attr("stroke", "#e4e6e5").attr("stroke-width", 1)
+      .attr("fill", "#ffffff").attr("stroke", "#d6d6d6").attr("stroke-width", 1)
       .style("pointer-events", "none");
 
     if (showGrid) {
@@ -240,7 +240,7 @@ export function linjediagramFacet(data, {
         .datum(sorted)
         .attr("fill", "none")
         .attr("stroke", colorScale(cv))
-        .attr("stroke-width", style.strokeWidth ?? 1.9)
+        .attr("stroke-width", style.strokeWidth ?? 1.5)
         .attr("stroke-opacity", style.opacity ?? 1)
         .attr("stroke-linecap", "round").attr("stroke-linejoin", "round")
         .attr("d", localLine);
@@ -298,7 +298,7 @@ export function linjediagramFacet(data, {
       const cx = f.xs(xVal);
       crosshairsG.append("line")
         .attr("x1", cx).attr("x2", cx).attr("y1", f.plotY0).attr("y2", f.plotY1)
-        .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3");
+        .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3");
       for (const [cv, rows] of f.sortedByColor) {
         const row = rows.find(r => r[x] === xVal);
         if (!row) continue;

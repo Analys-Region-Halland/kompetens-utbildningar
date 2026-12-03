@@ -27,7 +27,7 @@
 //                                   // genomsnitten). Punkter utanför ritas ofyllda vid kanten.
 //     formatX, formatY, xLabel, yLabel,
 //     valueText: (d) => "3,43 % av befolkningen, kvot 1,27",   // raden under namnet i etiketten
-//     color: "#2E4D96",
+//     color: "#00664D",
 //     onSelect: (namn) => …,
 //     title, subtitle, caption, logo
 //   })
@@ -40,8 +40,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
 import {
   skapaRam, TYP, FARG, STORLEK, stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos,
-  tooltipHtml, axelFmt, ritbredd, arSmal, matText, brytEtikett
-} from "../lib/grafRam.js";
+  tooltipHtml, axelFmt, ritbredd, arSmal, matText, brytEtikett, placeraEtiketter, ritaLedlinje } from "../lib/grafRam.js";
 
 const sv = (v) => (+v).toLocaleString("sv-SE");
 
@@ -55,7 +54,7 @@ export function landskap(data, {
   formatX = sv, formatY = sv,
   xLabel = null, yLabel = null,
   valueText = null,
-  color = "#2E4D96",
+  color = "#00664D",
   groupTerms = ["samma område", "utbildningar i samma område"],
   otherTerms = ["övriga utbildningar", "alla andra utbildningar"],
   onSelect = null,
@@ -68,8 +67,8 @@ export function landskap(data, {
   const rader = data.filter((d) => d[x] != null && d[y] != null && !Number.isNaN(+d[x]) && !Number.isNaN(+d[y]));
   const vald = highlight != null ? rader.find((d) => d[label] === highlight) : null;
   const grupp = vald && group ? vald[group] : null;
-  const ton = d3.interpolateRgb(color, "#ffffff")(0.42);
-  const GRA = "#c3c8c5", REF = "#4d5552";
+  const ton = "#00AB60";   // samma grupp: Grön 2 (2026-12-01)
+  const GRA = "#C1E8C4", REF = "#000000";   // övriga i Grön 3
 
   const ram = skapaRam({ title, subtitle, caption });
   const avlasning = ram.avlasning();
@@ -78,8 +77,8 @@ export function landskap(data, {
   // de färgade orden som de står i meningen, utan stor bokstav mitt i den (grafRam.namnIText).
   if (vald) ram.setNycklar([
     { namn: String(vald[label]), farg: color, form: "punkt" },
-    { namn: "Gruppen", termer: groupTerms, farg: d3.interpolateRgb(color, "#ffffff")(0.25), form: "punkt", valfri: true },
-    { namn: "Övriga", termer: otherTerms, farg: "#8a8f8d", form: "punkt", valfri: true }
+    { namn: "Gruppen", termer: groupTerms, farg: "#00AB60", form: "punkt", valfri: true },
+    { namn: "Övriga", termer: otherTerms, farg: "#C1E8C4", form: "punkt", valfri: true }
   ]);
 
   // Genomsnitt som räknas här: { median: true, label: "Medianen" } ger medianen bland posterna
@@ -194,8 +193,8 @@ export function landskap(data, {
   andra.forEach((p) => {
     const farg = p.t === 1 ? ton : GRA;
     p.el = gP.append("circle").attr("cx", p.px).attr("cy", p.py).attr("r", p.r);
-    if (p.utanfor) p.el.attr("fill", "#fff").attr("stroke", p.t === 1 ? d3.interpolateRgb(color, "#ffffff")(0.25) : "#a9afab").attr("stroke-width", 1.3);
-    else p.el.attr("fill", farg).attr("fill-opacity", p.t === 1 ? 0.95 : 0.78).attr("stroke", "#fff").attr("stroke-width", p.t === 1 ? 1.1 : 0.8);
+    if (p.utanfor) p.el.attr("fill", "#fff").attr("stroke", p.t === 1 ? "#00AB60" : "#C1E8C4").attr("stroke-width", 1.3);
+    else p.el.attr("fill", farg).attr("stroke", "#fff").attr("stroke-width", p.t === 1 ? 1.1 : 0.8);
   });
   refEtiketter.forEach((e) => halo(svg.append("text").attr("x", e.x).attr("y", e.y).attr("text-anchor", e.anchor)
     .attr("font-family", TYP.ui).attr("font-size", REFST.size).attr("font-weight", REFST.weight).attr("fill", REF).text(e.text)));
@@ -209,48 +208,25 @@ export function landskap(data, {
     // Etiketten är namnet (2026-12-01: "Utgångspunkten är själva namnet"); värdena står i tooltipen
     // och i texten. valueText används bara i tooltipen.
     const NAMN = { size: 13, weight: 600 }, VARDE = { size: 11.5, weight: 400 };
-    const namnrader = brytEtikett(String(pv.d[label]), smal ? 190 : 250, NAMN, 3);
-    const varderader = [];
-    const rad = 15.5;
-    const bw = Math.max(...namnrader.map((t) => matText(t, NAMN)), ...varderader.map((t) => matText(t, VARDE)));
-    const bh = (namnrader.length + varderader.length) * rad;
 
-    // Etikettens läge: alla lägen i ett rutnät över plotytan prövas. Ett läge kostar efter hur långt
-    // det ligger från punkten och hur många andra punkter det täcker. Texten har vit kontur, så grå
-    // punkter under den går att leva med, men en annan text (genomsnittens förklaringar) gör det inte.
-    // Förbindelsen går från punktens kant till den närmaste punkten på etikettens kant.
-    const inom1 = (v, a, b) => Math.max(a, Math.min(b, v));
-    let bast = null;
-    const xMaxLage = R - 4 - bw, yMaxLage = B - 4 - bh;
-    for (let x0 = L + 4; x0 <= Math.max(L + 4, xMaxLage); x0 += 8) {
-      for (let y0 = T + 4; y0 <= Math.max(T + 4, yMaxLage); y0 += 7) {
-        const box = { x0: x0 - 3, x1: x0 + bw + 3, y0: y0 - 2, y1: y0 + bh + 2 };
-        const nx = inom1(pv.px, box.x0, box.x1), ny = inom1(pv.py, box.y0, box.y1);
-        const avstand = Math.hypot(nx - pv.px, ny - pv.py);
-        if (avstand < pv.r + 9) continue;                               // för nära eller ovanpå punkten
-        let straff = avstand * 0.55 + (ny > pv.py ? 5 : 0) + (box.x1 < pv.px ? 2 : 0);
-        andra.forEach((p) => {
-          if (p.px + p.r > box.x0 && p.px - p.r < box.x1 && p.py + p.r > box.y0 && p.py - p.r < box.y1) straff += p.t === 1 ? 6 : 3;
-        });
-        upptaget.forEach((u) => { if (box.x1 > u.x0 && box.x0 < u.x1 && box.y1 > u.y0 && box.y0 < u.y1) straff += 800; });
-        if (!bast || straff < bast.straff) bast = { straff, ax: nx, ay: ny, x0, y0 };
-      }
-    }
-    if (!bast) bast = { straff: 0, ax: pv.px, ay: pv.py - pv.r - 12, x0: inom1(pv.px - bw / 2, L, R - bw), y0: pv.py - pv.r - 14 - bh };
-
-    const lange = Math.hypot(bast.ax - pv.px, bast.ay - pv.py) || 1;
-    const ux = (bast.ax - pv.px) / lange, uy = (bast.ay - pv.py) / lange;
-    g.append("line")
-      .attr("x1", pv.px + ux * (pv.r + 3)).attr("y1", pv.py + uy * (pv.r + 3)).attr("x2", bast.ax).attr("y2", bast.ay)
-      .attr("stroke", color).attr("stroke-width", 1.3).attr("stroke-linecap", "round");
-    g.append("circle").attr("cx", pv.px).attr("cy", pv.py).attr("r", pv.r + 5).attr("fill", color).attr("fill-opacity", 0.16);
+    // Etikettens läge (placeraEtiketter i grafRam.js, version 2 2026-12-01): det läge av 24 vinklar
+    // och sju avstånd som täcker minst och pekar bort från grannarna, undviker genomsnittens
+    // förklaringar, alltid med ledlinje. Namnet bryts på högst tre rader.
+    const [E] = placeraEtiketter([{ px: pv.px, py: pv.py, r: pv.r + 2, text: String(pv.d[label]), stil: NAMN, maxB: smal ? 170 : 220, maste: true }], {
+      granser: { x0: L + 2, x1: R - 2, y0: T + 2, y1: B - 2 },
+      hinder: andra.map((q) => ({ x: q.px, y: q.py, r: q.r, vikt: q.t === 1 ? 1 : 0.5 })),
+      upptaget
+    });
+    const lage = E.lage;
+    // Alltid en ledlinje till punkten (Robin 2026-12-01), i valfri vinkel med kort vågrät ansats
+    if (lage) ritaLedlinje(g, lage.streck, { farg: color, bredd: 1.1 });
     pv.el = g.append("circle").attr("cx", pv.px).attr("cy", pv.py).attr("r", pv.r)
       .attr("fill", color).attr("stroke", "#fff").attr("stroke-width", 2);
-    namnrader.forEach((t, i) => halo(g.append("text").attr("x", bast.x0).attr("y", bast.y0 + 11.5 + i * rad)
-      .attr("font-family", TYP.ui).attr("font-size", NAMN.size).attr("font-weight", NAMN.weight).attr("fill", d3.color(color).darker(0.35).formatHex()).text(t)));
-    varderader.forEach((t, i) => halo(g.append("text").attr("x", bast.x0).attr("y", bast.y0 + 11.5 + (namnrader.length + i) * rad)
-      .attr("font-family", TYP.ui).attr("font-size", VARDE.size).attr("font-weight", VARDE.weight).attr("fill", FARG.ink)
-      .style("font-variant-numeric", "tabular-nums").text(t)));
+    if (lage) {
+      const txt = halo(g.append("text").attr("text-anchor", lage.anchor)
+        .attr("font-family", TYP.ui).attr("font-size", NAMN.size).attr("font-weight", NAMN.weight).attr("fill", color));
+      lage.rader.forEach((r, i) => txt.append("tspan").attr("x", lage.x).attr("y", lage.y + i * lage.radH + NAMN.size * 0.9).text(r));
+    }
   }
 
   // ── Pekaren: närmaste punkt får ring, namn och värden; ett klick väljer den ──

@@ -41,8 +41,7 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
 import {
-  skapaRam, TYP, FARG, STORLEK, matText, tooltipHtml, axelFmt, ritbredd, arSmal, flikrad, brytEtikett, legendChips
-} from "../lib/grafRam.js";
+  skapaRam, TYP, FARG, STORLEK, matText, tooltipHtml, axelFmt, ritbredd, arSmal, flikrad, brytEtikett, legendChips, panelRam, panelRubrik, VANSTER } from "../lib/grafRam.js";
 
 const sv = (v, d = 1) => (+v).toLocaleString("sv-SE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const medTecken = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + sv(Math.abs(v));
@@ -126,7 +125,7 @@ export function bro(data, {
     const VST = { size: 12.5, weight: 700 }, AST = { size: 12, weight: 500 }, HST = { size: 11, weight: 500 };
     const vardeW = Math.max(valueHeader ? matText(valueHeader, HST) : 0, matText(formatValue(total), VST), ...rows.map((d) => matText(formatValue(+d[value]), VST)));
     const andelW = harAndel ? Math.max(shareHeader ? matText(shareHeader, HST) : 0, matText(formatShare(100), AST), ...rows.map((d) => matText(formatShare(+d[share]), AST))) : 0;
-    const kant = ovan ? 14 : 20;
+    const kant = VANSTER;   // vänsterlinjen (och samma luft mot högerkanten)
     const andelX = W - kant;                                  // högerkant för andelskolumnen
     const vardeX = andelX - (harAndel ? andelW + 16 : 0);     // högerkant för värdekolumnen
     const plotL = kant + (ovan ? 0 : etikettW + 18);
@@ -153,7 +152,7 @@ export function bro(data, {
     const layout = [], paneler = [];
     grupper.forEach((g, gi) => {
       const p0 = yy;
-      if (g.namn != null) yy += 30;
+      if (g.namn != null) yy += 36;
       let ack = start;
       g.rader.forEach((d, ri) => {
         const etikett = brytEtikett(d[label], ovan ? W - 2 * kant - 12 : etikettW, ETIK, 3);
@@ -162,7 +161,7 @@ export function bro(data, {
         layout.push({ d, v, x0: ack, x1: ack + v, y0: yy, h, etikett, forst: ri === 0, sist: ri === g.rader.length - 1, grupp: g.namn });
         ack += v; yy += h;
       });
-      if (g.namn != null) { yy += 6; paneler.push({ namn: g.namn, y0: p0, y1: yy }); yy += gi < grupper.length - 1 ? 14 : 0; }
+      if (g.namn != null) { yy += 6; paneler.push({ namn: g.namn, y0: p0, y1: yy }); yy += gi < grupper.length - 1 ? 16 : 0; }
     });
     const botten = yy;
     const H = botten + 24 + (xLabel ? 22 : 0);
@@ -182,13 +181,10 @@ export function bro(data, {
     };
     const etikettText = (g, r, st, x, halo) => r.etikett.forEach((t, j) => text(g, x,
       ovan ? r.y0 + 13 + j * etikH : r.y0 + r.h / 2 - (r.etikett.length - 1) * etikH / 2 + j * etikH + 4.5, t, st, { halo }));
-    const PANEL = "#f6f7f3";
-
-    // ── Sektioner (rubrikerna ritas sist, ovanpå hjälplinjerna) ──
+    // ── Sektioner (2026-12-01): inramade i stället för grå fyllning; rubrikerna ritas sist, ovanpå
+    //    hjälplinjerna (panelRam och panelRubrik i grafRam.js) ──
     const gBak = svg.append("g");
-    paneler.forEach((p) => {
-      gBak.append("rect").attr("x", 8).attr("width", W - 16).attr("y", p.y0).attr("height", p.y1 - p.y0).attr("rx", 9).attr("fill", PANEL);
-    });
+    paneler.forEach((p) => panelRam(gBak, { x: 0, y: p.y0, w: W - 4, h: p.y1 - p.y0 }));
 
     // ── Grid och axel ──
     const gGrid = svg.append("g");
@@ -237,11 +233,8 @@ export function bro(data, {
     // ── Raden för hela skillnaden ──
     const gTot = svg.append("g");
     const ty = stapelY(totRad);
-    paneler.forEach((p) => gTot.append("text").attr("x", ovan ? kant : 20).attr("y", p.y0 + 20).attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 600)
-      .attr("letter-spacing", "0.09em").attr("fill", totalColor)
-      .attr("stroke", PANEL).attr("stroke-width", 5).attr("stroke-linejoin", "round").style("paint-order", "stroke")
-      .text(String(p.namn).toUpperCase()));
-    etikettText(gTot, totRad, TOT, ovan ? kant : 20, "#fff");
+    paneler.forEach((p) => panelRubrik(gTot.append("g").attr("transform", `translate(0,${p.y0})`), { namn: p.namn, halo: true }));
+    etikettText(gTot, totRad, TOT, VANSTER, "#fff");
     const tx0 = Math.min(xStart, xSlut), tw = Math.abs(xSlut - xStart);
     gTot.append("rect").attr("x", tx0).attr("width", tw).attr("y", ty - totStapelH / 2).attr("height", totStapelH).attr("rx", 2.5).attr("fill", totalColor);
     // Pilspets i stapelns riktning
@@ -258,17 +251,17 @@ export function bro(data, {
       const cy = stapelY(r);
       const a = xs(Math.min(r.x0, r.x1)), b = xs(Math.max(r.x0, r.x1));
       if (!r.forst) {
-        g.append("line").attr("x1", (ovan ? kant : 20) - 2).attr("x2", W - (ovan ? kant : 20) + 2).attr("y1", r.y0).attr("y2", r.y0).attr("stroke", "#e6e8e4").attr("stroke-width", 1);
+        g.append("line").attr("x1", VANSTER).attr("x2", W - 8).attr("y1", r.y0).attr("y2", r.y0).attr("stroke", "#d6d6d6").attr("stroke-width", 1);
         // Förbindelse från föregående stegs slut till det här stegets början
         const f = layout[k - 1];
         g.append("line").attr("x1", xs(r.x0)).attr("x2", xs(r.x0)).attr("y1", stapelY(f) + stapelH / 2).attr("y2", cy - stapelH / 2)
-          .attr("stroke", "#6f7673").attr("stroke-width", 1);
+          .attr("stroke", "#83888a").attr("stroke-width", 1);
       }
-      etikettText(g, r, ETIK, ovan ? kant : 20, r.grupp != null ? PANEL : "#fff");
+      etikettText(g, r, ETIK, VANSTER, "#fff");   // gruppernas yta är vit sedan 2026-12-01
       const stapel = g.append("rect").attr("x", a).attr("width", Math.max(b - a, 2.5)).attr("y", cy - stapelH / 2).attr("height", stapelH).attr("rx", 2).attr("fill", stegFarg(r.v));
       text(g, vardeX, cy + 4.5, formatValue(r.v), VST, { anchor: "end" });
       if (harAndel && r.d[share] != null) text(g, andelX, cy + 4.5, formatShare(+r.d[share]), AST, { anchor: "end", fill: FARG.text });
-      g.append("rect").attr("x", 8).attr("width", W - 16).attr("y", r.y0).attr("height", r.h).attr("fill", "transparent")
+      g.append("rect").attr("x", 0).attr("width", W - 4).attr("y", r.y0).attr("height", r.h).attr("fill", "transparent")
         .on("mouseenter", () => {
           stapel.attr("stroke", FARG.ink).attr("stroke-width", 1.2);
           const rader = [{ namn: valueHeader || "Bidrag", varde: formatValue(r.v), farg: stegFarg(r.v) }];

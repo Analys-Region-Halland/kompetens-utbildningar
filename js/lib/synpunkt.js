@@ -62,7 +62,9 @@ export function initSynpunkter(rapport) {
   const kicker = text(rapport.querySelector(".kr-rapport-kicker"));   // "07 · Infrastruktur"
   const kapNr = (kicker.match(/^\d+/) || [""])[0];
   const kapTitel = text(rapport.querySelector(".kr-rapport-hero h1, h1"));
-  const kapId = (() => {
+  // Flödessidan (rapport/) har alla kapitel på en sida: där bär omslaget kapitlets id
+  const iFlode = !!rapport.dataset.kapitel;
+  const kapId = rapport.dataset.kapitel || (() => {
     const delar = location.pathname.split("/").filter(Boolean).filter((d) => !/\.html?$/i.test(d));
     return delar[delar.length - 1] || "";
   })();
@@ -162,7 +164,7 @@ export function initSynpunkter(rapport) {
       if (!sel || sel.rangeCount === 0 || txt.length < 8) return gomPill();
       const nod = sel.getRangeAt(0).commonAncestorContainer;
       const el = nod.nodeType === 1 ? nod : nod.parentElement;
-      if (!el || !el.closest(".kr-rapport-sektion") || el.closest(".graf-container, .kr-sidnav")) return gomPill();
+      if (!el || !rapport.contains(el) || !el.closest(".kr-rapport-sektion") || el.closest(".graf-container, .kr-sidnav")) return gomPill();
       const r = sel.getRangeAt(0).getBoundingClientRect();
       markering = { el, txt: txt.slice(0, 600) };
       pill.style.top = `${window.scrollY + r.top - 40}px`;
@@ -187,6 +189,8 @@ export function initSynpunkter(rapport) {
   sista.insertAdjacentElement("afterend", h("div", { class: "kr-syn-kapitel" },
     h("p", {}, "Har du synpunkter på kapitlet, hittat ett fel eller önskar en karta eller graf som saknas? Du kan också peka på pratbubblan vid en rubrik eller figur, eller markera text och välja Kommentera."),
     kapitelKnapp("kr-syn-kapitel-knapp")));
+  // I flödet gäller sidomenyn hela rapporten; där finns knappen bara sist i varje kapitel
+  if (iFlode) return;
   const tillSidnav = () => {
     const fot = document.querySelector(".kr-sidnav");
     if (!fot || fot.querySelector(".kr-syn-sidnav")) return !!fot;
@@ -201,6 +205,7 @@ export function initSynpunkter(rapport) {
 }
 
 // ── Modal ──
+let antalModaler = 0;
 function byggModal() {
   let aktuell = null;
 
@@ -222,8 +227,10 @@ function byggModal() {
   const stang = h("button", { type: "button", class: "kr-syn-stang", "aria-label": "Stäng",
     html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' });
 
-  const ruta = h("div", { class: "kr-syn-ruta", role: "dialog", "aria-modal": "true", "aria-labelledby": "kr-syn-rubrik" },
-    h("div", { class: "kr-syn-huvud" }, h("div", { class: "kr-syn-titel", id: "kr-syn-rubrik" }, "Lämna synpunkt"), stang),
+  // Unikt id per formulär: flödessidan (rapport/) har ett formulär per kapitel
+  const rubrikId = `kr-syn-rubrik-${++antalModaler}`;
+  const ruta = h("div", { class: "kr-syn-ruta", role: "dialog", "aria-modal": "true", "aria-labelledby": rubrikId },
+    h("div", { class: "kr-syn-huvud" }, h("div", { class: "kr-syn-titel", id: rubrikId }, "Lämna synpunkt"), stang),
     h("div", { class: "kr-syn-etikett" }, "Gäller"), platsEl, citatEl,
     h("div", { class: "kr-syn-etikett" }, "Vad gäller det?"), typer,
     h("div", { class: "kr-syn-etikett" }, "Din synpunkt"), falt, raknare,

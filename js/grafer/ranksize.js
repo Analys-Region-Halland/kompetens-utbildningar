@@ -50,7 +50,7 @@ export function rankSize(data, {
 
   const highlightColors = SERIEFARGER;
   const mutedColor = FARG.dampad;
-  const otherColor = "#7a8b99";
+  const otherColor = "#004990";
   const isHighlighted = (r) => filterState.isHighlighted(r);
   function getColor(region) {
     const hl = filterState.getHighlight();
@@ -92,12 +92,12 @@ export function rankSize(data, {
   const linesGroup = svg.append("g").attr("class", "lines-group");
   const labelsGroup = svg.append("g").attr("class", "line-labels");
 
-  const bgStroke = "#b9bdbb", bgWidth = 1.1, bgOpacity = 0.45;
+  const bgStroke = "#C1E8C4", bgWidth = 1.1, bgOpacity = 0.45;
   const resetLineStyle = () => {
     linesGroup.selectAll("path").each(function () {
       const el = d3.select(this);
       const key = el.attr("data-key");
-      if (el.classed("line-highlight")) el.attr("stroke-width", 2.2).attr("stroke-opacity", 1).attr("stroke", getColor(key));
+      if (el.classed("line-highlight")) el.attr("stroke-width", 1.75).attr("stroke-opacity", 1).attr("stroke", getColor(key));
       else el.attr("stroke-width", bgWidth).attr("stroke-opacity", bgOpacity).attr("stroke", bgStroke);
     });
   };
@@ -113,7 +113,7 @@ export function rankSize(data, {
       const hoverColor = isHighlighted(item) ? getColor(item) : "#555";
       linesGroup.selectAll("path").each(function () {
         const el = d3.select(this);
-        if (el.attr("data-key") === item) el.attr("stroke-width", 2.8).attr("stroke-opacity", 1).attr("stroke", hoverColor);
+        if (el.attr("data-key") === item) el.attr("stroke-width", 2.5).attr("stroke-opacity", 1).attr("stroke", hoverColor);
         else el.attr("stroke-opacity", 0.12);
       });
       linesGroup.selectAll("circle").each(function () {
@@ -158,7 +158,7 @@ export function rankSize(data, {
       const color = getColor(region);
       linesGroup.append("path").datum(pts).attr("d", line)
         .attr("class", "line-highlight").attr("data-key", region)
-        .attr("fill", "none").attr("stroke", color).attr("stroke-width", 2.2)
+        .attr("fill", "none").attr("stroke", color).attr("stroke-width", 1.75)
         .attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
       pts.forEach(d => {
         linesGroup.append("circle").attr("data-key", region)
@@ -195,7 +195,7 @@ export function rankSize(data, {
   // ── Crosshair och tooltip ──
   const crosshair = svg.append("line")
     .attr("y1", mt).attr("y2", H - mb)
-    .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+    .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
     .style("opacity", 0).style("pointer-events", "none");
   const hoverHighlights = svg.append("g").style("pointer-events", "none");
   let lastFocusedKey = null;
@@ -236,10 +236,10 @@ export function rankSize(data, {
         const el = d3.select(this);
         const key = el.attr("data-key");
         if (!focusedKey) {
-          if (el.classed("line-highlight")) el.attr("stroke-width", 2.2).attr("stroke-opacity", 1).attr("stroke", getColor(key));
+          if (el.classed("line-highlight")) el.attr("stroke-width", 1.75).attr("stroke-opacity", 1).attr("stroke", getColor(key));
           else el.attr("stroke-width", bgWidth).attr("stroke-opacity", bgOpacity).attr("stroke", bgStroke);
         } else if (key === focusedKey) {
-          el.attr("stroke-width", 2.8).attr("stroke-opacity", 1).attr("stroke", focusedIsGray ? "#555" : getColor(key));
+          el.attr("stroke-width", 2.5).attr("stroke-opacity", 1).attr("stroke", focusedIsGray ? "#555" : getColor(key));
         } else if (isHighlighted(key)) {
           el.attr("stroke-width", 1.8).attr("stroke-opacity", 0.5);
         } else {

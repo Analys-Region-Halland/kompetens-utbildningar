@@ -6,7 +6,7 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
 import { createFilterState, createSelectorPanel } from "../lib/filterUtils.js";
-import { skapaRam, TYP, FARG, STORLEK, matText, tooltipHtml, fmtAxelTal, ritbredd, arSmal, glesaTicks } from "../lib/grafRam.js";
+import { skapaRam, TYP, FARG, STORLEK, matText, tooltipHtml, fmtAxelTal, ritbredd, arSmal, glesaTicks, VANSTER } from "../lib/grafRam.js";
 
 export function beeswarmFacet(data, {
   value = "värde",
@@ -22,8 +22,8 @@ export function beeswarmFacet(data, {
   highlight = null,
   filter = null,
   highlightColor = "#00664D",
-  mutedColor = "#a09d98",
-  lineColor = "#d5d0c8",
+  mutedColor = "#C1E8C4",
+  lineColor = "#d6d6d6",
   minRadius = 2.5,
   maxRadius = 7,
   highlightBoost = 1,
@@ -175,7 +175,7 @@ export function beeswarmFacet(data, {
     if (i === 0) return;
     svg.append("line")
       .attr("x1", marginLeft - 8).attr("x2", autoWidth - marginRight + 8).attr("y1", fl.y).attr("y2", fl.y)
-      .attr("stroke", "#e6e8e7").attr("stroke-width", 0.6);
+      .attr("stroke", "#d6d6d6").attr("stroke-width", 0.6);
   });
 
   // X-axel överst
@@ -216,7 +216,7 @@ export function beeswarmFacet(data, {
     if (show) hoveredFacet = facetName;
     else if (hoveredFacet === facetName) hoveredFacet = null;
     rowBgGroup.selectAll("rect").attr("fill", d => {
-      if (d.name === hoveredFacet) return "#f3f5f4";
+      if (d.name === hoveredFacet) return "#d6d6d6";
       if (isHlFacet(d.name)) return hlTint;
       return d.zebra ? "rgba(0,0,0,0.02)" : "transparent";
     });
@@ -265,8 +265,8 @@ export function beeswarmFacet(data, {
       const isHl = isHlFacet(fl.name);
       labelGroup.append("text")
         .attr("data-facet", fl.name)
-        .attr("x", marginLeft - 12).attr("y", fl.centerY)
-        .attr("text-anchor", "end").attr("dominant-baseline", "central")
+        .attr("x", VANSTER).attr("y", fl.centerY)
+        .attr("text-anchor", "start").attr("dominant-baseline", "central")   // vänsterlinjen (2026-12-01)
         .attr("font-family", TYP.ui).attr("font-size", isHl ? 12 : 11.5)
         .attr("font-weight", isHl ? 700 : 400).attr("fill", isHl ? FARG.ink : FARG.mjuk)
         .text(fl.name);
@@ -275,7 +275,7 @@ export function beeswarmFacet(data, {
       countGroup.append("text")
         .attr("x", autoWidth - 6).attr("y", fl.centerY)
         .attr("text-anchor", "end").attr("dominant-baseline", "central")
-        .attr("font-family", TYP.ui).attr("font-size", 9.5).attr("fill", "#b3b8b6")
+        .attr("font-family", TYP.ui).attr("font-size", 9.5).attr("fill", "#000000")
         .style("font-variant-numeric", "tabular-nums")
         .text(`n=${fl.count}`);
     }
@@ -284,7 +284,7 @@ export function beeswarmFacet(data, {
       dotsGroup.selectAll(null).data(fl.nodes).join("circle")
         .attr("cx", d => d.x).attr("cy", d => d.y).attr("r", d => d.r)
         .attr("fill", mutedColor).attr("fill-opacity", 0.55)
-        .attr("stroke", "#8a8680").attr("stroke-width", 0.5).attr("stroke-opacity", 0.3);
+        .attr("stroke", "#83888a").attr("stroke-width", 0.5).attr("stroke-opacity", 0.3);
     }
     for (const fl of facetLayout) {
       if (!isHlFacet(fl.name)) continue;

@@ -49,7 +49,7 @@ export function balansStaplar({
   headers = { bas: "Bor och arbetar där", ut: "Utpendling", in: "Inpendling", netto: "Netto" },
   legend = null,
   year = null,
-  nettoFarg = { pos: "#004990", neg: "#B35400", noll: FARG.ink },
+  nettoFarg = { pos: "#004990", neg: "#FF7E00", noll: FARG.ink },
   tabs = false,
   tabLabel = "Visa",
   legendInSubtitle = false,
@@ -202,7 +202,7 @@ export function balansStaplar({
         .attr("stroke", FARG.grid).attr("stroke-width", 1);
       g.append("text").attr("x", 0).attr("y", y + 18).attr("font-family", TYP.ui)
         .attr("font-size", 11.5).attr("font-weight", 700).attr("letter-spacing", "0.04em")
-        .attr("fill", FARG.mjuk).text(String(p).toUpperCase());
+        .attr("fill", FARG.mjuk).text(String(p));
       y += panelTitleH;
       const yTop = y;
 

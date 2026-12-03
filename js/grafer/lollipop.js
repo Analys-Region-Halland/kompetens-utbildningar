@@ -11,7 +11,7 @@ import { createFilterState, createSelectorPanel } from "../lib/filterUtils.js";
 import { lollipopRader } from "./lollipopRader.js";
 import {
   skapaRam, TYP, FARG, STORLEK, SERIEFARGER,
-  stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos, matText, tooltipHtml, axelFmt, autoFmt, ritbredd, glesaTicks } from "../lib/grafRam.js";
+  stilYAxel, stilXAxel, ritaGrid, xTitel, yTitel, yTitelPos, matText, tooltipHtml, axelFmt, autoFmt, ritbredd, glesaTicks, VANSTER } from "../lib/grafRam.js";
 
 // Snyggt intervall och max för värdeaxeln
 function niceScale(dataMax, targetTicks = 5) {
@@ -103,10 +103,11 @@ function lollipopEn(data, {
     ? Math.min(600, Math.max(240, marginTop + marginBottom + categories.length * pixelsPerCategory))
     : height;
 
-  let marginLeft = 18;
+  // Etiketter och axeltal vänsterställda på vänsterlinjen (VANSTER, 2026-12-01)
+  let marginLeft = VANSTER;
   if (horizontal) {
     const maxLabelW = Math.max(...categories.map(c => matText(String(c), { size: 13, weight: 500 })));
-    marginLeft = 16 + maxLabelW + 12;
+    marginLeft = VANSTER + maxLabelW + 16;
   }
   const maxTickWidth = Math.max(...valueNice.ticks.map(t => matText(formatY(t), { size: STORLEK.tick }))) + 10;
   const axisLeft = horizontal ? marginLeft : marginLeft + maxTickWidth;
@@ -190,7 +191,7 @@ function lollipopEn(data, {
       const yMid = (yScale(sortedCategories[i]) + yScale.bandwidth() + yScale(sortedCategories[i + 1])) / 2;
       radGroup.append("line")
         .attr("x1", axisLeft).attr("x2", plotRight).attr("y1", yMid).attr("y2", yMid)
-        .attr("stroke", "#eeefee").attr("stroke-width", 1);
+        .attr("stroke", "#d6d6d6").attr("stroke-width", 1);
     }
 
     // Värdeaxel nederst: bara etiketter
@@ -229,8 +230,8 @@ function lollipopEn(data, {
         const isHl = isHighlighted(d[x]);
 
         lollipopsGroup.append("text")
-          .attr("x", axisLeft - 12).attr("y", yPos).attr("dy", "0.35em")
-          .attr("text-anchor", "end")
+          .attr("x", VANSTER).attr("y", yPos).attr("dy", "0.35em")
+          .attr("text-anchor", "start")
           .attr("fill", isHl ? FARG.ink : FARG.mjuk)
           .attr("font-size", 13).attr("font-weight", isHl ? 500 : 400)
           .attr("font-family", TYP.ui)
@@ -252,7 +253,7 @@ function lollipopEn(data, {
 
         lollipopsGroup.append("text")
           .attr("x", xScale(d[y]) + pointRadius + 7).attr("y", yPos).attr("dy", "0.35em")
-          .attr("fill", isHl ? FARG.text : "#b3b8b6")
+          .attr("fill", FARG.text)
           .attr("font-size", STORLEK.etikett).attr("font-weight", isHl ? 500 : 400)
           .attr("font-family", TYP.ui)
           .style("font-variant-numeric", "tabular-nums")
@@ -344,7 +345,7 @@ function lollipopEn(data, {
   // =========================================================================
   const crosshair = svg.append("line")
     .attr("class", "crosshair")
-    .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+    .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
     .style("opacity", 0).style("pointer-events", "none");
   if (horizontal) crosshair.attr("x1", axisLeft).attr("x2", plotRight);
   else crosshair.attr("y1", marginTop).attr("y2", height - marginBottom);

@@ -65,7 +65,7 @@ export function beeswarm(data, {
     : null;
   const isHighlighted = (d) => !filterState || filterState.isHighlighted(d[label]);
 
-  const mutedColor = "#d0d0d0";
+  const mutedColor = "#C1E8C4";
   const mutedStroke = d3.color(mutedColor).darker(1.7).formatHex();
   const groupColorScale = d3.scaleOrdinal().domain(allGroups).range(colors);
   const getColor = (g) => groupColorScale(g);
@@ -448,7 +448,7 @@ export function beeswarm(data, {
           labelsGroup.append("path")
             .attr("class", "label-connector").attr("data-label", lp.name)
             .attr("d", pathD).attr("fill", "none")
-            .attr("stroke", "#9aa0a6").attr("stroke-width", 0.75).attr("stroke-opacity", 0.55);
+            .attr("stroke", "#83888a").attr("stroke-width", 0.75).attr("stroke-opacity", 0.55);
         }
       }
       for (const lp of placedLabels) {
@@ -470,7 +470,7 @@ export function beeswarm(data, {
   const crosshair = svg.append("line")
     .attr("class", "crosshair")
     .attr("y1", swarmTop - 8).attr("y2", xAxisY)
-    .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+    .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
     .style("opacity", 0).style("pointer-events", "none");
 
   const highlightRing = svg.append("circle")

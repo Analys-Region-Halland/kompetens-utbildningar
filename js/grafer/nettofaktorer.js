@@ -41,7 +41,7 @@
 //     side: "sida", label: "steg", note: "förklaring", value: "värde",
 //     from: "niva_fran", to: "niva_till",
 //     sides: ["Tillgång", "Efterfrågan"],
-//     colors: { "Tillgång": "#2E4D96", "Efterfrågan": "#FF7E00" },
+//     colors: { "Tillgång": "#00664D", "Efterfrågan": "#FF7E00" },
 //     years: [2023, 2040],
 //     balance: "both" | "end" | false,      // meningen om läget första och sista året
 //     balancePrefix: "Med uppräkningen",     // inleder meningen när balance är "end"
@@ -71,7 +71,7 @@ const STIL = {
   notFet:   { size: 12, weight: 600 },
   mening:   { size: 12.5, weight: 400 }
 };
-const LINJE = "#5f6663";        // nollinjen och summastrecket
+const LINJE = "#000000";        // nollinjen och summastrecket
 const R_PKT = 5.5;              // klubbans punkt
 const PAD0 = 9;                 // etikettens avstånd från nollinjen
 const LUFT = 7;                 // talets avstånd från punkten eller stapelns slut
@@ -94,7 +94,7 @@ function brytText(t, maxW, stil) {
 export function nettofaktorer(data, {
   side = "sida", label = "steg", note = "förklaring", value = "värde", from = "niva_fran", to = "niva_till",
   sides = ["Tillgång", "Efterfrågan"],
-  colors = { "Tillgång": "#2E4D96", "Efterfrågan": "#FF7E00" },
+  colors = { "Tillgång": "#00664D", "Efterfrågan": "#FF7E00" },
   sideTerms = { "Tillgång": ["tillgången"], "Efterfrågan": ["efterfrågan"] },   // orden som färgas i undertiteln
   genitive = ["tillgångens", "efterfrågans"],                                   // orden som färgas i nettots förklaring
   subject = "Tillgången", object = "efterfrågan",                               // meningen om läget
@@ -223,7 +223,7 @@ export function nettofaktorer(data, {
   // Avdelare mellan kolumnerna
   if (!staplad) {
     const xm = lageT.x0 + lageT.w + MELLAN / 2;
-    svg.append("line").attr("x1", xm).attr("x2", xm).attr("y1", yT + 4).attr("y2", yT + panelH(T) - 4).attr("stroke", "#e4e6e2").attr("stroke-width", 1);
+    svg.append("line").attr("x1", xm).attr("x2", xm).attr("y1", yT + 4).attr("y2", yT + panelH(T) - 4).attr("stroke", "#d6d6d6").attr("stroke-width", 1);
   }
 
   // ── En sida: rubrik, riktningsord, klubbor, streck och summa ──
@@ -277,7 +277,7 @@ export function nettofaktorer(data, {
   });
   const xt = xv(lageT, T.summa), xe = xv(lageT, E.summa);
   if (Math.abs(xt - xe) > 0.5) gn.append("line").attr("x1", xt).attr("x2", xe).attr("y1", yHantel).attr("y2", yHantel)
-    .attr("stroke", "#3d4341").attr("stroke-opacity", 0.45).attr("stroke-width", 6).attr("stroke-linecap", "round");
+    .attr("stroke", "#000000").attr("stroke-opacity", 0.45).attr("stroke-width", 6).attr("stroke-linecap", "round");
   // Ringen är något större än punkten, så att den syns runt punkten när summorna är nästan lika
   gn.append("circle").attr("cx", xe).attr("cy", yHantel).attr("r", 6.4).attr("fill", "#fff").attr("stroke", E.farg).attr("stroke-width", 2.2);
   gn.append("circle").attr("cx", xt).attr("cy", yHantel).attr("r", 4.6).attr("fill", T.farg).attr("stroke", "#fff").attr("stroke-width", 1.2);
@@ -290,7 +290,7 @@ export function nettofaktorer(data, {
   // ── Meningen om läget första och sista året, på hela bredden under nettoraden ──
   if (meningRader.length) {
     const gm = svg.append("g").attr("class", "nf-mening");
-    meningRader.forEach((t, i) => text(gm, kant, yMening + i * 17, t, STIL.mening, { fill: "#3d4341" }));
+    meningRader.forEach((t, i) => text(gm, kant, yMening + i * 17, t, STIL.mening, { fill: "#000000" }));
   }
 
   const alt = altText || [title, ...paneler.map((p) => `${p.namn}: ${p.steg.map((s) => `${s.namn} ${formatDiff(s.v)}`).join(", ")}. ${sumLabel} ${formatDiff(p.summa)}.`),

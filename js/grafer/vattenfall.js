@@ -57,7 +57,7 @@
 //     side: "sida", label: "steg", note: "förklaring", value: "värde", order: "ordning",
 //     from: "niva_fran", to: "niva_till",
 //     sides: ["Tillgång", "Efterfrågan"],
-//     upColor: "#12866B", downColor: "#D2442F",
+//     upColor: "#00664D", downColor: "#FF5F4A",
 //     notes: [{ nyckel, egen, scb, kalla }],  // förklaringar per steg, sida och "Netto"
 //     years: [2023, 2040],
 //     balance: "both" | "end" | false,      // meningen om läget första och sista året
@@ -93,12 +93,12 @@ const STIL = {
   not:          { size: 12, weight: 400 },
   mening:       { size: 12.5, weight: 400 }
 };
-const NOLL = "#a3a8a6";       // nollinjen, och färgen för ett steg som är noll
-const FORB = "#8e9592";       // trappstegen mellan stegen (streckade)
+const NOLL = "#000000";       // nollinjen, och färgen för ett steg som är noll
+const FORB = "#000000";       // trappstegen mellan stegen (streckade)
 const FORB_STRECK = "3,3";
-const STRECK = "#5f6663";     // strecket över nettot, som i en uppställd addition
-const AVDELARE = "#e4e6e2";   // mellan sidorna
-const UNDERTEXT = "#3d4341";
+const STRECK = "#000000";     // strecket över nettot, som i en uppställd addition
+const AVDELARE = "#d6d6d6";   // mellan sidorna
+const UNDERTEXT = "#000000";
 const RADH = 15;              // radavstånd i etiketterna
 const OVAN = 24;              // plats för talet ovanför den högsta stapeln
 const UNDER = 21;             // plats för talet under den lägsta stapeln
@@ -124,7 +124,7 @@ export function vattenfall(data, {
   side = "sida", label = "steg", note = "förklaring", value = "värde", order = "ordning",
   from = "niva_fran", to = "niva_till",
   sides = ["Tillgång", "Efterfrågan"],
-  upColor = "#12866B", downColor = "#D2442F",
+  upColor = "#00664D", downColor = "#FF5F4A",
   directionTerms = ["ökar", "minskar"],                                         // orden som färgas i undertiteln
   notes = null,
   genitive = ["tillgångens", "efterfrågans"],                                   // förklaringen av nettot
@@ -229,14 +229,14 @@ export function vattenfall(data, {
     .on("pointerleave", () => { if (mark) mark.attr("stroke", null); avlasning.rensa(); });
 
   // ── Avläsningen: värdet, och under det SCB:s förklaring med källa ──
-  const STYCKE = "color:#3d4341;font-size:11.5px;line-height:1.4;margin:0 0 5px";
+  const STYCKE = "color:#000000;font-size:11.5px;line-height:1.4;margin:0 0 5px";
   // fore: före förklaringen (nivåerna); efterEgen: efter den egna förklaringen (läget båda åren)
   const forklaring = (nyckel, fore = [], efterEgen = []) => {
     const n = forkl.get(nyckel);
     const delar = fore.filter(Boolean).map((t) => `<div style="${STYCKE}">${esc(t)}</div>`);
     if (n && n.egen) delar.push(`<div style="${STYCKE}">${esc(n.egen)}</div>`);
     efterEgen.filter(Boolean).forEach((t) => delar.push(`<div style="${STYCKE}">${esc(t)}</div>`));
-    if (n && n.scb) delar.push(`<div style="${STYCKE}"><span style="font-weight:600;color:#1f2422">SCB:</span> ”${esc(n.scb)}”</div>`);
+    if (n && n.scb) delar.push(`<div style="${STYCKE}"><span style="font-weight:600;color:#000000">SCB:</span> ”${esc(n.scb)}”</div>`);
     if (n && n.kalla) delar.push(`<div style="font-size:10.5px;line-height:1.35">${esc(n.kalla)}</div>`);
     return delar.length ? delar.join("") : null;
   };

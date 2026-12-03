@@ -33,8 +33,8 @@ export function karta(geodata, {
   colorScheme = "greens",
   colorSteps = 5,
   colors = null,
-  missingColor = "#e8e8e8",
-  fillColor = "#f8f6f3",
+  missingColor = "#d6d6d6",
+  fillColor = "#ffffff",
 
   // Format
   formatValue = d => d.toLocaleString("sv-SE"),
@@ -95,7 +95,7 @@ export function karta(geodata, {
   const lnCodeMap = new Map();
   if (colorBy) {
     const cats = [...new Set(features.map(f => f.properties[colorBy]))];
-    colorByScale = d3.scaleOrdinal().domain(cats).range(colors || ["#1b0a3c","#7b2d8e","#0f7b3f","#8cd211","#ffc107","#e8491a","#f0d9a0"]);
+    colorByScale = d3.scaleOrdinal().domain(cats).range(colors || ["#433c9d","#433c9d","#00664d","#00ab60","#ffd939","#ff5f4a","#ffea96"]);
     if (geodata.objects.lan) {
       for (const lf of topojson.feature(geodata, geodata.objects.lan).features) {
         lnNameMap.set(lf.properties.LnKod, lf.properties.LnNamn);
@@ -223,7 +223,7 @@ export function karta(geodata, {
   const isHighlighted = (f) => filterState.isHighlighted(f.properties[label]);
 
   // Färg för en feature
-  const mutedColor = "#e6e1da";
+  const mutedColor = "#d6d6d6";
   const highlightColor = fillColor;
 
   const groupColorScale = d3.scaleOrdinal()
@@ -336,7 +336,7 @@ export function karta(geodata, {
     const statBlock = bubbleControls.append("div").attr("class", "graf-bubble-stat")
       .style("display", "flex").style("flex-direction", "column").style("gap", "3px");
     const statRad = (sel) => sel.style("display", "flex").style("align-items", "center").style("gap", "6px");
-    const statBar = (sel) => sel.style("width", "80px").style("height", "6px").style("background", "#eef0ef")
+    const statBar = (sel) => sel.style("width", "80px").style("height", "6px").style("background", "#d6d6d6")
       .style("border-radius", "3px").style("overflow", "hidden").style("flex-shrink", "0");
     const statFill = (sel) => sel.style("height", "100%").style("border-radius", "3px").style("transition", "width 0.25s ease");
     const statText = (sel) => sel.style("font-size", "10.5px").style("color", FARG.mjuk)
@@ -374,7 +374,7 @@ export function karta(geodata, {
         overlayOn = !overlayOn;
         overlayToggle.classed("oppen", overlayOn).attr("aria-pressed", overlayOn ? "true" : "false");
         overlayToggle.select(".overlay-toggle-dot")
-          .style("background", overlayOn ? "var(--graf-accent)" : "#d5d8d7");
+          .style("background", overlayOn ? "var(--graf-accent)" : "#d6d6d6");
         mapGroup.selectAll(".overlay-path")
           .style("pointer-events", overlayOn ? "all" : "none")
           .transition().duration(300)
@@ -383,7 +383,7 @@ export function karta(geodata, {
     overlayToggle.append("span")
       .attr("class", "overlay-toggle-dot")
       .style("width", "9px").style("height", "9px").style("border-radius", "50%")
-      .style("background", overlayOn ? "var(--graf-accent)" : "#d5d8d7")
+      .style("background", overlayOn ? "var(--graf-accent)" : "#d6d6d6")
       .style("flex-shrink", "0").style("transition", "background 0.2s");
     overlayToggle.append("span")
       .attr("class", "overlay-toggle-label")
@@ -708,10 +708,10 @@ export function karta(geodata, {
         if (colorBy) {
           const lnKod = d.properties.KnKod ? d.properties.KnKod.slice(0, 2) : null;
           const regionName = lnKod ? lnNameMap.get(lnKod) : null;
-          return regionName && highlight && highlight.includes(regionName) ? highlightColor : "#e8e8e8";
+          return regionName && highlight && highlight.includes(regionName) ? highlightColor : "#d6d6d6";
         }
         if (zoomFeatures && zoomFeatures.includes(d)) return highlightColor;
-        return "#e8e8e8";
+        return "#d6d6d6";
       })
       .attr("stroke", "none");
 
@@ -727,7 +727,7 @@ export function karta(geodata, {
     const miniViewport = miniGroup.append("rect")
       .attr("class", "mini-viewport")
       .attr("fill", "rgba(230, 57, 70, 0.08)")
-      .attr("stroke", "#E63946")
+      .attr("stroke", "#FF5F4A")
       .attr("stroke-width", 1.5)
       .attr("rx", 1);
 
@@ -790,10 +790,10 @@ export function karta(geodata, {
   function getRoadStyle(d) {
     const klass = d.properties?.Fpv_klass || "";
     if (klass.includes("Nationella"))
-      return { width: 1.8, color: "#c2560a", opacity: 0.55, label: "Nationella vägar" };
+      return { width: 1.8, color: "#ff7e00", opacity: 0.55, label: "Nationella vägar" };
     if (klass.includes("Regionalt viktiga"))
-      return { width: 1.1, color: "#c2560a", opacity: 0.35, label: "Regionala vägar" };
-    return { width: 0.7, color: "#c2560a", opacity: 0.2, label: "Kompletterande vägar" };
+      return { width: 1.1, color: "#ff7e00", opacity: 0.35, label: "Regionala vägar" };
+    return { width: 0.7, color: "#ff7e00", opacity: 0.2, label: "Kompletterande vägar" };
   }
 
   // ============================================================================
@@ -808,13 +808,13 @@ export function karta(geodata, {
       .attr("fill", active
         ? (p.isHl ? "rgba(0, 80, 60, 0.7)" : "rgba(26, 26, 26, 0.55)")
         : (p.isHl ? "rgba(0, 80, 60, 0.45)" : "rgba(26, 26, 26, 0.3)"))
-      .attr("stroke", active ? "#1a1a1a" : "#fff")
+      .attr("stroke", active ? "#000000" : "#fff")
       .attr("stroke-width", active ? 1.5 : (p.radius >= 6 ? 1.2 : 0.8));
     el.selectAll("text")
       .attr("font-size", `${active ? hoverSize : baseSize}px`)
       .attr("font-weight", active ? 700 : cfg.weight);
     el.select(".place-connector")
-      .attr("stroke", active ? "#00664D" : "#9a958e")
+      .attr("stroke", active ? "#00664D" : "#83888a")
       .attr("stroke-opacity", active ? 0.7 : 0.5);
   }
 
@@ -939,7 +939,7 @@ export function karta(geodata, {
       // Threshold line
       histSvgEl.append("line").attr("class", "hist-thresh")
         .attr("y1", 0).attr("y2", histH)
-        .attr("stroke", "#2c2826").attr("stroke-width", 1.5)
+        .attr("stroke", "#000000").attr("stroke-width", 1.5)
         .attr("stroke-dasharray", "3,2").style("opacity", 0);
 
       // Axis label
@@ -980,7 +980,7 @@ export function karta(geodata, {
     if (histSvgEl && histBinsData) {
       const bc = `${bubbleColor}`;
       histSvgEl.selectAll(".hist-bar")
-        .attr("fill", d => d.x0 >= popThreshold ? `rgba(${bc}, 0.6)` : "#e0ddd8");
+        .attr("fill", d => d.x0 >= popThreshold ? `rgba(${bc}, 0.6)` : "#d6d6d6");
       const lineX = popThreshold > 0 ? histXScale(Math.max(1, popThreshold)) : 0;
       histSvgEl.select(".hist-thresh")
         .attr("x1", lineX).attr("x2", lineX)
@@ -1114,7 +1114,7 @@ export function karta(geodata, {
       .attr("width", lgW + 16).attr("height", lgH + 16)
       .attr("rx", 4)
       .attr("fill", "rgba(255,255,255,0.92)")
-      .attr("stroke", "#e0ddd8")
+      .attr("stroke", "#d6d6d6")
       .attr("stroke-width", 0.5);
 
     bubbleLegendGroup.append("text")
@@ -1157,7 +1157,7 @@ export function karta(geodata, {
       .attr("class", "map-background")
       .attr("x", -margin.left).attr("y", -margin.top)
       .attr("width", autoWidth).attr("height", mapHeight)
-      .attr("fill", "#eef1f6")
+      .attr("fill", "#d6d6d6")
       .style("cursor", "default")
       .on("click", () => clearFrozen());
 
@@ -1172,7 +1172,7 @@ export function karta(geodata, {
           .join("path")
           .attr("class", "base-kommun")
           .attr("d", path)
-          .attr("fill", "#f8f6f3")
+          .attr("fill", "#d6d6d6")
           .attr("stroke", "none");
       }
 
@@ -1267,7 +1267,7 @@ export function karta(geodata, {
             .attr("font-family", TYP.ui)
             .attr("font-size", "9px")
             .attr("font-weight", 600)
-            .attr("fill", "#2c2826")
+            .attr("fill", "#000000")
             .attr("stroke", "rgba(255,255,255,0.88)")
             .attr("stroke-width", 3)
             .attr("stroke-linejoin", "round")
@@ -1360,7 +1360,7 @@ export function karta(geodata, {
           if (!overlayOn) return;
           d3.select(this)
             .attr("fill", "rgba(255, 255, 255, 0.55)")
-            .attr("stroke", "#2c2826")
+            .attr("stroke", "#000000")
             .attr("stroke-width", 2);
           const name = d.properties[overlayLabel] || "";
           const pop = d.properties[overlayPop] || 0;
@@ -1387,7 +1387,7 @@ export function karta(geodata, {
       .attr("class", "kommun-boundary")
       .attr("d", path)
       .attr("fill", "none")
-      .attr("stroke", "#c8c4be")
+      .attr("stroke", "#d6d6d6")
       .attr("stroke-width", 0.3)
       .attr("stroke-opacity", 0.5)
       .attr("vector-effect", "non-scaling-stroke")
@@ -1456,7 +1456,7 @@ export function karta(geodata, {
         .attr("class", "railway-rail")
         .attr("d", path)
         .attr("fill", "none")
-        .attr("stroke", "#2c2826")
+        .attr("stroke", "#000000")
         .attr("stroke-width", 1.0)
         .attr("stroke-opacity", 0.4)
         .attr("vector-effect", "non-scaling-stroke")
@@ -1469,7 +1469,7 @@ export function karta(geodata, {
         .attr("class", "railway-ties")
         .attr("d", path)
         .attr("fill", "none")
-        .attr("stroke", "#2c2826")
+        .attr("stroke", "#000000")
         .attr("stroke-width", 3.5)
         .attr("stroke-opacity", 0.25)
         .attr("stroke-dasharray", "1.5,7")
@@ -1522,7 +1522,7 @@ export function karta(geodata, {
         .attr("class", "lan-boundary")
         .attr("d", path)
         .attr("fill", "none")
-        .attr("stroke", "#6b6560")
+        .attr("stroke", "#000000")
         .attr("stroke-width", 1.0)
         .attr("stroke-opacity", 0.6)
         .attr("stroke-linejoin", "round")
@@ -1536,7 +1536,7 @@ export function karta(geodata, {
       .attr("class", "outer-boundary")
       .attr("d", path)
       .attr("fill", "none")
-      .attr("stroke", "#2c2826")
+      .attr("stroke", "#000000")
       .attr("stroke-width", 1.8)
       .attr("stroke-opacity", 0.8)
       .attr("stroke-linejoin", "round")
@@ -1548,7 +1548,7 @@ export function karta(geodata, {
     mapGroup.append("path")
       .attr("class", "hover-overlay")
       .attr("fill", "rgba(0, 0, 0, 0.04)")
-      .attr("stroke", "#1a1a1a")
+      .attr("stroke", "#000000")
       .attr("stroke-width", 2.5)
       .attr("vector-effect", "non-scaling-stroke")
       .style("pointer-events", "none")
@@ -1595,7 +1595,7 @@ export function karta(geodata, {
             .attr("y1", 0)
             .attr("x2", labelX)
             .attr("y2", dy)
-            .attr("stroke", "#9a958e")
+            .attr("stroke", "#83888a")
             .attr("stroke-width", 0.8)
             .attr("stroke-opacity", 0.5);
 
@@ -1609,7 +1609,7 @@ export function karta(geodata, {
             .attr("font-family", TYP.ui)
             .attr("font-size", `${cfg.size + 1}px`)
             .attr("font-weight", cfg.weight)
-            .attr("fill", "#2c2826")
+            .attr("fill", "#000000")
             .attr("stroke", "rgba(255,255,255,0.88)")
             .attr("stroke-width", cfg.halo + 0.5)
             .attr("stroke-linejoin", "round")
@@ -1625,7 +1625,7 @@ export function karta(geodata, {
             .attr("font-family", TYP.ui)
             .attr("font-size", `${cfg.size}px`)
             .attr("font-weight", cfg.weight)
-            .attr("fill", "#2c2826")
+            .attr("fill", "#000000")
             .attr("stroke", "rgba(255,255,255,0.85)")
             .attr("stroke-width", cfg.halo)
             .attr("stroke-linejoin", "round")
@@ -1819,7 +1819,7 @@ export function karta(geodata, {
       .attr("width", 155).attr("height", totalH + 8)
       .attr("rx", 4)
       .attr("fill", "rgba(255,255,255,0.88)")
-      .attr("stroke", "#e0ddd8")
+      .attr("stroke", "#d6d6d6")
       .attr("stroke-width", 0.5);
 
     items.forEach((item, i) => {
@@ -1831,7 +1831,7 @@ export function karta(geodata, {
           .attr("x", 2).attr("y", 2)
           .attr("width", 22).attr("height", 12).attr("rx", 1)
           .attr("fill", fillColor)
-          .attr("stroke", "#1a1a1a").attr("stroke-width", 2.5);
+          .attr("stroke", "#000000").attr("stroke-width", 2.5);
         row.append("text")
           .attr("x", 32).attr("dy", "0.9em")
           .attr("font-family", TYP.ui)
@@ -1841,11 +1841,10 @@ export function karta(geodata, {
         row.append("text")
           .attr("x", 0).attr("dy", "0.9em")
           .attr("font-family", TYP.ui)
-          .attr("font-size", "8.5px")
-          .attr("font-weight", 600)
-          .attr("fill", "#999")
-          .attr("letter-spacing", "0.08em")
-          .text(item.label.toUpperCase());
+          .attr("font-size", "10px")
+          .attr("font-weight", 700)
+          .attr("fill", "#000000")
+          .text(item.label);   // inga versaler, svart (2026-12-01)
       } else if (item.type === "road") {
         const s = getRoadStyle({ properties: { Fpv_klass: item.klass } });
         row.append("line")
@@ -1860,11 +1859,11 @@ export function karta(geodata, {
       } else if (item.type === "railway") {
         row.append("line")
           .attr("x1", 2).attr("x2", 24).attr("y1", 8).attr("y2", 8)
-          .attr("stroke", "#2c2826").attr("stroke-width", 1.0)
+          .attr("stroke", "#000000").attr("stroke-width", 1.0)
           .attr("stroke-opacity", 0.4);
         row.append("line")
           .attr("x1", 2).attr("x2", 24).attr("y1", 8).attr("y2", 8)
-          .attr("stroke", "#2c2826").attr("stroke-width", 3.5)
+          .attr("stroke", "#000000").attr("stroke-width", 3.5)
           .attr("stroke-opacity", 0.25).attr("stroke-dasharray", "1.5,7");
         row.append("text")
           .attr("x", 32).attr("dy", "0.9em")
@@ -1886,7 +1885,7 @@ export function karta(geodata, {
           .attr("x", 2).attr("y", 2)
           .attr("width", 22).attr("height", 12).attr("rx", 2)
           .attr("fill", item.fill)
-          .attr("stroke", "#c8c4be").attr("stroke-width", 0.5);
+          .attr("stroke", "#d6d6d6").attr("stroke-width", 0.5);
         row.append("text")
           .attr("x", 32).attr("dy", "0.9em")
           .attr("font-family", TYP.ui)
@@ -1915,7 +1914,7 @@ export function karta(geodata, {
       .attr("width", 200).attr("height", totalH + 8)
       .attr("rx", 4)
       .attr("fill", "rgba(255,255,255,0.92)")
-      .attr("stroke", "#e0ddd8")
+      .attr("stroke", "#d6d6d6")
       .attr("stroke-width", 0.5);
 
     cats.forEach((cat, i) => {
@@ -1987,10 +1986,10 @@ export function karta(geodata, {
         .attr("width", lgW + 16).attr("height", lgH + 16)
         .attr("rx", 4)
         .attr("fill", "rgba(255,255,255,0.92)")
-        .attr("stroke", "#e0ddd8")
+        .attr("stroke", "#d6d6d6")
         .attr("stroke-width", 0.5);
 
-      const legendTitle = unit ? unit.toUpperCase() : "ANTAL";
+      const legendTitle = unit ? unit.charAt(0).toUpperCase() + unit.slice(1) : "Antal";   // inga versaler (2026-12-01)
       lgGroup.append("text")
         .attr("x", 0).attr("y", 6)
         .attr("font-family", TYP.ui)

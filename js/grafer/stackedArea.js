@@ -22,7 +22,7 @@ export function stackedArea(initialData, {
   color = "color",
   colorOrder = null,            // array av color-värden i stacking-ordning
   xOrder = null,                // array av x-värden i stigande ordning
-  colors = ["#FFD939", "#D6D6D6", "#FF5F4A", "#2DB8F6", "#004990", "#895B42", "#00AB60"],
+  colors = ["#FFD939", "#433C9D", "#FF5F4A", "#2DB8F6", "#004990", "#895B42", "#00AB60"],
   normalize = false,            // true → 100 % stacked
   width = null,
   height = 440,

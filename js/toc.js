@@ -169,13 +169,10 @@ function figurLankar() {
 }
 
 // ── Sidomeny (vänster) ──
-// Bygger rapportens kapitellista (ur data/kapitel.json) med aktuellt kapitel
-// utfällt: avsnitt → underrubriker. Returnerar krokar som scrollspyn anropar.
-function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
-  const nav = h("nav", { class: "kr-sidnav", "aria-label": "Innehåll" });
-
-  // Avsnittsträd för aktuellt kapitel. Tre nivåer: avsnitt (h2) → underrubrik eller
-  // delkapitel (h3) → delkapitlets underrubriker (h4, bara i "Data och resultat").
+// Avsnittsträd för ett kapitel. Tre nivåer: avsnitt (h2) → underrubrik eller
+// delkapitel (h3) → delkapitlets underrubriker (h4, bara i "Data och resultat").
+// Används av kapitelsidans sidomeny (ett träd) och flödessidans (ett träd per kapitel).
+function byggAvsnittstrad(data) {
   const grupper = [];
   const subLankar = [];
   const subGrupper = [];    // [avsnitt][h3] → omslaget kring ett delkapitel med h4-länkar, annars null
@@ -226,6 +223,40 @@ function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
     grupper.push({ el: grupp, lank, fyll });
     avsnitt.appendChild(grupp);
   });
+
+  return {
+    el: avsnitt,
+    settAktiv(si, sub, sub2 = -1) {
+      grupper.forEach((g, i) => {
+        g.el.classList.toggle("ar-aktiv", i === si);
+        g.lank.classList.toggle("ar-aktiv", i === si && sub < 0);
+      });
+      subLankar.forEach((arr, i) => arr.forEach((l, j) => l.classList.toggle("ar-aktiv", i === si && j === sub)));
+      subGrupper.forEach((arr, i) => arr.forEach((og, j) => og && og.classList.toggle("ar-oppen", i === si && j === sub)));
+      sub2Lankar.forEach((arr, i) => arr.forEach((l2, j) => l2.forEach((l, k) => l.classList.toggle("ar-aktiv", i === si && j === sub && k === sub2))));
+    },
+    // Raden som ska hållas synlig i menyn
+    rad(si, sub, sub2 = -1) {
+      return sub >= 0 ? (sub2 >= 0 ? sub2Lankar[si]?.[sub]?.[sub2] : subLankar[si]?.[sub]) : grupper[si]?.lank;
+    },
+    settFyll(i, f) { if (grupper[i]) grupper[i].fyll.style.transform = `scaleX(${f})`; }
+  };
+}
+
+// Håll den aktiva raden synlig i menyns egen rullyta (aldrig dokumentet)
+function visaRadI(nav, el) {
+  if (!el) return;
+  const topp = el.offsetTop, botten = topp + el.offsetHeight;
+  const synTopp = nav.scrollTop + 60, synBotten = nav.scrollTop + nav.clientHeight - 60;
+  if (topp < synTopp || botten > synBotten) nav.scrollTo({ top: Math.max(0, topp - nav.clientHeight * 0.4), behavior: "smooth" });
+}
+
+// Kapitelsidans sidomeny: rapportens kapitellista (ur data/kapitel.json) med aktuellt kapitel
+// utfällt: avsnitt → underrubriker. Returnerar krokar som scrollspyn anropar.
+function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
+  const nav = h("nav", { class: "kr-sidnav", "aria-label": "Innehåll" });
+  const trad = byggAvsnittstrad(data);
+  const avsnitt = trad.el;
 
   nav.appendChild(h("a", { class: "kr-sidnav-rapport", href: "../" }, "Kompetens i Halland"));
 
@@ -290,46 +321,96 @@ function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
     nav.appendChild(fot);
   }
 
-  // Håll den aktiva raden synlig i menyns egen rullyta (aldrig dokumentet)
-  const visaRad = (el) => {
-    if (!el) return;
-    const topp = el.offsetTop, botten = topp + el.offsetHeight;
-    const synTopp = nav.scrollTop + 60, synBotten = nav.scrollTop + nav.clientHeight - 60;
-    if (topp < synTopp || botten > synBotten) nav.scrollTo({ top: Math.max(0, topp - nav.clientHeight * 0.4), behavior: "smooth" });
-  };
-
   return {
     el: nav,
     settAktiv(si, sub, sub2 = -1) {
-      grupper.forEach((g, i) => {
-        g.el.classList.toggle("ar-aktiv", i === si);
-        g.lank.classList.toggle("ar-aktiv", i === si && sub < 0);
-      });
-      subLankar.forEach((arr, i) => arr.forEach((l, j) => l.classList.toggle("ar-aktiv", i === si && j === sub)));
-      subGrupper.forEach((arr, i) => arr.forEach((og, j) => og && og.classList.toggle("ar-oppen", i === si && j === sub)));
-      sub2Lankar.forEach((arr, i) => arr.forEach((l2, j) => l2.forEach((l, k) => l.classList.toggle("ar-aktiv", i === si && j === sub && k === sub2))));
-      visaRad(sub >= 0 ? (sub2 >= 0 ? sub2Lankar[si][sub][sub2] : subLankar[si][sub]) : grupper[si]?.lank);
+      trad.settAktiv(si, sub, sub2);
+      visaRadI(nav, trad.rad(si, sub, sub2));
     },
-    settFyll(i, f) { grupper[i].fyll.style.transform = `scaleX(${f})`; }
+    settFyll(i, f) { trad.settFyll(i, f); }
   };
 }
 
-export function byggToc() {
-  const rapport = document.querySelector(".kr-rapport");
-  if (!rapport || rapport.dataset.toc) return;
+// ── Flödessidans sidomeny (rapport/) ──
+// Hela rapportens kapitel med varsitt avsnittsträd; bara det aktiva kapitlets träd är utfällt.
+// Kapitlens länkar är ankare i flödet (#<kapitel>), fördjupningarna egna sidor.
+function byggFlodesnav(kapData, kapitel, fordjupningar = []) {
+  const nav = h("nav", { class: "kr-sidnav kr-sidnav--flode", "aria-label": "Rapportens innehåll" });
+  nav.appendChild(h("a", { class: "kr-sidnav-rapport", href: "../" }, "Kompetens i Halland"));
+  const lista = h("div", { class: "kr-sidnav-kapitel" });
+  const rader = [];
+  const ordning = (kapitel && kapitel.length ? kapitel : kapData.map((k) => ({ id: k.id, titel: k.titel, nummer: k.nummer })));
+  ordning.forEach((k) => {
+    const ci = kapData.findIndex((d) => d.id === k.id);
+    if (ci < 0) return;
+    const trad = byggAvsnittstrad(kapData[ci].data);
+    trad.el.hidden = true;
+    const lank = h("a", { class: "kr-sidnav-kap", href: `#${k.id}` },
+      h("span", { class: "kr-sidnav-num" }, tva(k.nummer ?? ci)),
+      h("span", { class: "kr-sidnav-text" }, k.titel || kapData[ci].titel));
+    lista.append(lank, trad.el);
+    (fordjupningar || []).filter((f) => f.kapitel === k.id).forEach((f) => lista.appendChild(h(
+      "a", { class: "kr-sidnav-kap kr-sidnav-kap--fordj", href: `../${f.id}/` },
+      h("span", { class: "kr-sidnav-num", "aria-hidden": "true" }, "↳"),
+      h("span", { class: "kr-sidnav-text" }, h("span", { class: "kr-sidnav-fordj-etikett" }, "Fördjupning"), f.namn || f.kategori))));
+    rader[ci] = { lank, trad };
+  });
+  nav.appendChild(lista);
+
+  let aktivCi = -1;
+  return {
+    el: nav,
+    settAktiv(ci, si, sub, sub2 = -1) {
+      if (ci !== aktivCi) {
+        rader.forEach((r, i) => {
+          if (!r) return;
+          r.lank.classList.toggle("ar-aktiv", i === ci);
+          if (i === ci) r.lank.setAttribute("aria-current", "location"); else r.lank.removeAttribute("aria-current");
+          r.trad.el.hidden = i !== ci;
+        });
+        aktivCi = ci;
+      }
+      const r = rader[ci];
+      if (!r) return;
+      r.trad.settAktiv(si, sub, sub2);
+      visaRadI(nav, si >= 0 ? r.trad.rad(si, sub, sub2) : r.lank);
+    },
+    settFyll(ci, i, f) { rader[ci]?.trad.settFyll(i, f); }
+  };
+}
+
+// Läs vidare (2026-12-03): kapitlets sista block länkar till nästa kapitel i läsordningen
+// (data/kapitel.json), så att rapporten kan läsas från försättssidans knapp "Läs hela
+// rapporten" till sista kapitlet i ett svep. Fördjupningarna (okänt kapitel-id) får inget block.
+function lasVidare(rapport, kapitel, id) {
+  if (!kapitel || !kapitel.length || rapport.querySelector(".kr-nasta")) return;
+  const idx = kapitel.findIndex((k) => k.id === id);
+  if (idx < 0) return;
+  const nasta = kapitel[idx + 1];
+  const block = h("nav", { class: "kr-nasta", "aria-label": "Läs vidare" });
+  if (nasta) {
+    block.appendChild(h("span", { class: "kr-nasta-etikett" }, "Nästa kapitel"));
+    block.appendChild(h("a", { class: "kr-nasta-lank", href: `../${nasta.id}/` },
+      h("span", { class: "kr-nasta-num" }, tva(nasta.nummer ?? idx + 1)),
+      h("span", { class: "kr-nasta-titel" }, nasta.titel),
+      nasta.ingress ? h("span", { class: "kr-nasta-ingress" }, nasta.ingress) : null));
+  } else {
+    block.appendChild(h("span", { class: "kr-nasta-etikett" }, "Rapportens sista kapitel"));
+  }
+  block.appendChild(h("a", { class: "kr-nasta-innehall", href: "../#innehall" }, "Till innehållet"));
+  rapport.appendChild(block);
+}
+
+// ── Avsnittsdata för ett kapitel (id + titel + underrubriker) ──
+// Ett avsnitt med klassen .kr-rapport-onumrerad (t.ex. källförteckningen)
+// räknas inte in i numreringen, varken i CSS-räknaren eller här.
+// prefix: id-prefix för avsnitt utan eget id (flödessidan har flera kapitel på en sida).
+function avsnittsData(rapport, prefix = "") {
   const sektioner = [...rapport.querySelectorAll(".kr-rapport-sektion")];
-  if (!sektioner.length) return;
-  rapport.dataset.toc = "1";
-
-  const accent = getComputedStyle(rapport).getPropertyValue("--accent").trim();
-
-  // ── Avsnittsdata (id + titel + underrubriker) ──
-  // Ett avsnitt med klassen .kr-rapport-onumrerad (t.ex. källförteckningen)
-  // räknas inte in i numreringen, varken i CSS-räknaren eller här.
   let lopnr = 0;
-  const data = sektioner.map((sek, i) => {
+  return sektioner.map((sek, i) => {
     let id = sek.id;
-    if (!id) { id = `sektion-${i + 1}`; sek.id = id; }
+    if (!id) { id = `${prefix}sektion-${i + 1}`; sek.id = id; }
     const onumrerad = sek.classList.contains("kr-rapport-onumrerad");
     const titel = rubrikText(sek.querySelector("h2"), `Avsnitt ${i + 1}`);
     const subs = [...sek.querySelectorAll("h3")].map((h3, j) => {
@@ -349,6 +430,16 @@ export function byggToc() {
     if (!onumrerad) lopnr += 1;
     return { sek, id, titel, nr: onumrerad ? "" : tva(lopnr), onumrerad, subs };
   });
+}
+
+export function byggToc() {
+  const rapport = document.querySelector(".kr-rapport");
+  if (!rapport || rapport.dataset.toc) return;
+  if (!rapport.querySelector(".kr-rapport-sektion")) return;
+  rapport.dataset.toc = "1";
+
+  const accent = getComputedStyle(rapport).getPropertyValue("--accent").trim();
+  const data = avsnittsData(rapport);
 
   // Platt rubriklista i dokumentordning för scrollspy: h2, dess h3:or (med h4:or), nästa h2 …
   const flat = [];
@@ -504,6 +595,7 @@ export function byggToc() {
     document.body.appendChild(sidnav.el);
     document.body.classList.add("har-sidnav");
     sidnav.settAktiv(Math.max(0, aktivSi), aktivSub, aktivSub2);
+    lasVidare(rapport, kapitel, kapitelId());
     fyllSeg();
   };
   fetch("../data/kapitel.json")
@@ -527,4 +619,155 @@ export function byggToc() {
   lankaKallhanvisningar(rapport);
   numreraFigurer(rapport, { vidFlush: figurLankar() });
   initSynpunkter(rapport);
+}
+
+// ── Hela rapporten i ett flöde (rapport/, byggs av rapport/bygg-rapport.mjs, 2026-12-03) ──
+// Alla kapitel på en sida, vart och ett i sitt omslag (.kr-flode-kapitel, id = kapitlets id).
+// En sidomeny för hela rapporten med det aktiva kapitlet utfällt, en topbar som visar kapitel
+// och avsnitt, scrollspy över alla kapitel och en adress som följer med till kapitlets ankare
+// (rapport/#matchning), så att länken går att dela. Figurer, tabeller, källor och synpunkter
+// numreras per kapitel som på kapitelsidorna.
+export function byggFlode() {
+  const rotter = [...document.querySelectorAll(".kr-flode-kapitel")];
+  if (!rotter.length || document.body.dataset.flode) return;
+  document.body.dataset.flode = "1";
+  const accent = getComputedStyle(rotter[0]).getPropertyValue("--accent").trim();
+
+  const kapData = rotter.map((root) => {
+    const id = root.dataset.kapitel || root.id;
+    const kicker = (root.querySelector(".kr-rapport-kicker")?.textContent || "").trim();
+    const nr = kicker.match(/^\d+/);
+    return {
+      id, root,
+      nummer: nr ? +nr[0] : null,
+      titel: rubrikText(root.querySelector(".kr-rapport-hero h1, h1"), id),
+      data: avsnittsData(root, `${id}-`)
+    };
+  });
+  const nrText = (k) => (k.nummer == null ? "" : tva(k.nummer));
+
+  // Platt rubriklista i dokumentordning: kapitlets början, avsnitten (h2), h3, h4 …
+  const flat = [];
+  kapData.forEach((k, ci) => {
+    flat.push({ el: k.root, ci, si: -1, sub: -1, sub2: -1 });
+    k.data.forEach((d, si) => {
+      flat.push({ el: d.sek.querySelector("h2") || d.sek, ci, si, sub: -1, sub2: -1 });
+      d.subs.forEach((s, sj) => {
+        flat.push({ el: s.el, ci, si, sub: sj, sub2: -1 });
+        s.subs2.forEach((u, sk) => flat.push({ el: u.el, ci, si, sub: sj, sub2: sk }));
+      });
+    });
+  });
+
+  // ── Topbar: kapitel och avsnitt, menyn och en ruta per kapitel (smala skärmar) ──
+  const meny = h("div", { class: "kr-rapport-meny" });
+  kapData.forEach((k) => {
+    const grupp = h("div", { class: "kr-rapport-meny-grupp" },
+      h("a", { class: "kr-rapport-meny-lank kr-rapport-meny-lank--sek", href: "#" + k.id },
+        h("span", { class: "kr-rapport-meny-num" }, nrText(k)), h("span", {}, k.titel)));
+    if (k.data.length) grupp.appendChild(h("div", { class: "kr-rapport-meny-sub" },
+      ...k.data.map((d) => h("a", { class: "kr-rapport-meny-sublank", href: "#" + d.id }, d.titel))));
+    meny.appendChild(grupp);
+  });
+  const nuNum = h("span", { class: "kr-rapport-topbar-num" });
+  const nuTitel = h("span", { class: "kr-rapport-topbar-titel" });
+  const nuSub = h("span", { class: "kr-rapport-topbar-sub" });
+  const toggle = h("button",
+    { class: "kr-rapport-topbar-toggle", type: "button", "aria-expanded": "false", "aria-label": "Visa innehåll" },
+    nuNum, nuTitel, nuSub, h("span", { class: "kr-rapport-topbar-chevron" }, "▾"));
+  const segFyll = [], segEl = [];
+  const segbar = h("div", { class: "kr-rapport-segbar" });
+  kapData.forEach((k) => {
+    const fyll = h("span", { class: "kr-rapport-seg-fyll" });
+    const seg = h("button", { class: "kr-rapport-seg", type: "button", "aria-label": `Gå till ${k.titel}` }, fyll,
+      h("span", { class: "kr-rapport-seg-tip" }, h("span", { class: "kr-rapport-seg-tip-num" }, nrText(k)), k.titel));
+    seg.addEventListener("click", () => k.root.scrollIntoView({ behavior: "smooth" }));
+    segbar.appendChild(seg); segEl.push(seg); segFyll.push(fyll);
+  });
+  const bar = h("div", { class: "kr-rapport-topbar" },
+    h("div", { class: "kr-rapport-topbar-inner" },
+      h("a", { class: "kr-rapport-topbar-tillbaka", href: "../" }, "← Försättssidan"),
+      h("div", { class: "kr-rapport-topbar-hoger" }, toggle, meny)),
+    segbar);
+  if (accent) bar.style.setProperty("--accent", accent);
+  document.body.appendChild(bar);
+  document.body.classList.add("har-topbar", "har-flode");
+
+  let oppen = false;
+  const settOppen = (v) => { oppen = v; bar.classList.toggle("ar-meny", v); toggle.setAttribute("aria-expanded", String(v)); };
+  toggle.addEventListener("click", (e) => { e.stopPropagation(); settOppen(!oppen); });
+  document.addEventListener("click", () => oppen && settOppen(false));
+  meny.addEventListener("click", () => settOppen(false));
+
+  // ── Scrollspy och läsprogress ──
+  const TROSKEL = 120;
+  let aktiv = { ci: -2, si: -2, sub: -2, sub2: -2 };
+  let sidnav = null;
+  let harRullat = false;   // läsaren har själv rört sidan: adressen får följa med
+  const spy = () => {
+    let idx = 0;
+    for (let i = 0; i < flat.length; i++) if (flat[i].el.getBoundingClientRect().top - TROSKEL <= 0) idx = i;
+    const f = flat[idx];
+    if (f.ci === aktiv.ci && f.si === aktiv.si && f.sub === aktiv.sub && f.sub2 === aktiv.sub2) return;
+    const nyttKapitel = f.ci !== aktiv.ci;
+    aktiv = { ci: f.ci, si: f.si, sub: f.sub, sub2: f.sub2 };
+    const k = kapData[f.ci];
+    nuNum.textContent = nrText(k);
+    nuTitel.textContent = k.titel;
+    nuSub.textContent = f.si >= 0 ? k.data[f.si].titel : "";
+    segEl.forEach((s, i) => s.classList.toggle("ar-aktiv", i === f.ci));
+    if (sidnav) sidnav.settAktiv(f.ci, f.si, f.sub, f.sub2);
+    if (nyttKapitel && harRullat && location.hash !== "#" + k.id) history.replaceState(null, "", "#" + k.id);
+  };
+  const fyll = () => {
+    const vh = window.innerHeight;
+    kapData.forEach((k, ci) => {
+      const r = k.root.getBoundingClientRect();
+      segFyll[ci].style.width = klamp((TROSKEL - r.top) / Math.max(1, r.height - vh + TROSKEL)) * 100 + "%";
+    });
+    if (sidnav && aktiv.ci >= 0) kapData[aktiv.ci].data.forEach((d, i) => {
+      const r = d.sek.getBoundingClientRect();
+      sidnav.settFyll(aktiv.ci, i, klamp((TROSKEL - r.top) / r.height));
+    });
+  };
+
+  const resSidnav = (kapitel, fordjupningar = []) => {
+    sidnav = byggFlodesnav(kapData, kapitel, fordjupningar);
+    if (accent) sidnav.el.style.setProperty("--accent", accent);
+    document.body.appendChild(sidnav.el);
+    document.body.classList.add("har-sidnav");
+    aktiv = { ci: -2, si: -2, sub: -2, sub2: -2 };
+    spy(); fyll();
+  };
+  fetch("../data/kapitel.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => resSidnav(j && j.kapitel ? j.kapitel : null, j && j.fordjupningar ? j.fordjupningar : []))
+    .catch(() => resSidnav(null));
+
+  let ko = false;
+  const vidScroll = () => {
+    if (ko) return;
+    ko = true;
+    requestAnimationFrame(() => { ko = false; spy(); fyll(); });
+  };
+  window.addEventListener("scroll", vidScroll, { passive: true });
+  window.addEventListener("resize", vidScroll, { passive: true });
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach((typ) =>
+    window.addEventListener(typ, () => { harRullat = true; }, { passive: true, once: true }));
+  spy(); fyll();
+
+  // Ankare i adressen (#matchning, #matchning-resultat): kapitlen ovanför växer medan figurerna
+  // ritas, så hoppet görs om några gånger tills läsaren själv rör sidan. #graf- sköts av figurLankar.
+  const mal = decodeURIComponent(location.hash.slice(1));
+  if (mal && !/^(graf|tabell)-/.test(mal)) {
+    const hoppa = () => { if (harRullat) return; const el = document.getElementById(mal); if (el) el.scrollIntoView({ block: "start" }); };
+    [0, 500, 1500, 3000, 5000].forEach((t) => setTimeout(hoppa, t));
+  }
+
+  kapData.forEach((k) => {
+    numreraTabeller(k.root);
+    lankaKallhanvisningar(k.root);
+    numreraFigurer(k.root, { vidFlush: figurLankar() });
+    initSynpunkter(k.root);
+  });
 }

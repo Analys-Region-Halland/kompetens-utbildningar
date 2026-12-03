@@ -77,19 +77,19 @@ export function koncentration(data, geodata, {
   const gId = "spk-" + Math.random().toString(36).slice(2, 6);
   const grad = svg.append("defs").append("linearGradient")
     .attr("id", gId).attr("x1", "0%").attr("y1", "0%").attr("x2", "0%").attr("y2", "100%");
-  grad.append("stop").attr("offset", "0%").attr("stop-color", "#fbf9f6");
-  grad.append("stop").attr("offset", "100%").attr("stop-color", "#f0ece6");
+  grad.append("stop").attr("offset", "0%").attr("stop-color", "#d6d6d6");
+  grad.append("stop").attr("offset", "100%").attr("stop-color", "#d6d6d6");
   svg.append("rect").attr("width", W).attr("height", svgH).attr("fill", `url(#${gId})`).attr("rx", 6);
 
   svg.append("g").selectAll("path")
     .data(kommunFC.features)
     .enter().append("path")
-    .attr("d", pathGen).attr("fill", "#e8e3db").attr("stroke", "#d2cdc5").attr("stroke-width", 0.8);
+    .attr("d", pathGen).attr("fill", "#d6d6d6").attr("stroke", "#d6d6d6").attr("stroke-width", 0.8);
 
   if (geodata.objects.lan) {
     svg.append("path")
       .datum(topojson.feature(geodata, geodata.objects.lan))
-      .attr("d", pathGen).attr("fill", "none").attr("stroke", "#b5afa5").attr("stroke-width", 1.4);
+      .attr("d", pathGen).attr("fill", "none").attr("stroke", "#83888a").attr("stroke-width", 1.4);
   }
 
   svg.append("g").selectAll("text")
@@ -102,7 +102,7 @@ export function koncentration(data, geodata, {
         .attr("x", c[0]).attr("y", c[1])
         .attr("text-anchor", "middle").attr("dominant-baseline", "central")
         .attr("font-family", TYP.ui).attr("font-size", 10).attr("font-weight", 500)
-        .attr("fill", "#b5afa5")
+        .attr("fill", "#83888a")
         .style("paint-order", "stroke").style("stroke", "rgba(240,236,230,0.85)").style("stroke-width", "3px")
         .style("pointer-events", "none")
         .text(d.properties.KnNamn);

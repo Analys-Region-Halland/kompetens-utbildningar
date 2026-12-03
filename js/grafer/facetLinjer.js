@@ -27,7 +27,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { addExportButton } from "../lib/exportSvg.js";
 import {
   skapaRam, TYP, FARG, STORLEK, matText,
-  yTitel, valPill, skapaTooltip, tooltipHtml, ritbredd, arSmal, medNycklar } from "../lib/grafRam.js";
+  yTitel, valPill, skapaTooltip, tooltipHtml, ritbredd, arSmal, medNycklar, VANSTER } from "../lib/grafRam.js";
 
 export function facetLinjer(initialData, {
   facet = "facet",
@@ -36,7 +36,7 @@ export function facetLinjer(initialData, {
   series = "serie",
   facetOrder = null,
   seriesOrder = null,
-  colors = ["#00664D", "#0C8C7E", "#FF7E00", "#1A7BB0", "#433C9D", "#A51300"],
+  colors = ["#00664D", "#004990", "#FF7E00", "#2DB8F6", "#433C9D", "#A51300"],
   columns = 3,
   width = null,
   plotH = 120,
@@ -100,7 +100,7 @@ export function facetLinjer(initialData, {
   const topRowH = 34;              // y-titel + legend
   const panelTitleH = panelNote ? 38 : 22;
   const xAxisH = 24;
-  const mL = 50, mR = 54, colGap = 14, rowGap = 20;
+  const mL = 50, mR = 14, colGap = 22, rowGap = 20;   // inga slutvärden längre: smal högermarginal
   const panelOuterW = (width - colGap * (cols - 1)) / cols;
   const plotW = panelOuterW - mL - mR;
   const panelOuterH = panelTitleH + plotH + xAxisH;
@@ -238,11 +238,13 @@ export function facetLinjer(initialData, {
 
       const g = panelsG.append("g");
 
-      // panelrubrik
-      g.append("text").attr("x", gx + mL).attr("y", gy + 13)
-        .attr("font-family", TYP.ui).attr("font-size", 13).attr("font-weight", 600)
+      // panelrubrik och y-tal på panelens vänsterlinje (2026-12-01): i första kolumnen samma linje
+      // som figurens rubrik, i de övriga samma avstånd från panelens kant
+      const pv = gx + VANSTER;
+      g.append("text").attr("x", pv).attr("y", gy + 13)
+        .attr("font-family", TYP.ui).attr("font-size", 14).attr("font-weight", 700)
         .attr("fill", FARG.ink).text(facetNamn(f));
-      if (panelNote && panelNote[f]) g.append("text").attr("x", gx + mL).attr("y", gy + 29)
+      if (panelNote && panelNote[f]) g.append("text").attr("x", pv).attr("y", gy + 29)
         .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 500)
         .attr("fill", FARG.text).style("font-variant-numeric", "tabular-nums").text(panelNote[f]);
 
@@ -253,8 +255,8 @@ export function facetLinjer(initialData, {
           .attr("y1", yScale(t)).attr("y2", yScale(t))
           .attr("stroke", noll ? FARG.noll : FARG.grid).attr("stroke-width", noll ? 1 : 0.8)
           .attr("stroke-dasharray", noll ? null : "4,4");
-        g.append("text").attr("x", gx + mL - 6).attr("y", yScale(t)).attr("dy", "0.32em")
-          .attr("text-anchor", "end").attr("font-family", TYP.ui).attr("font-size", 10.5)
+        g.append("text").attr("x", pv).attr("y", yScale(t)).attr("dy", "0.32em")
+          .attr("text-anchor", "start").attr("font-family", TYP.ui).attr("font-size", 10.5)
           .attr("fill", FARG.text).style("font-variant-numeric", "tabular-nums").text(curFormatY(t));
       });
 
@@ -323,32 +325,27 @@ export function facetLinjer(initialData, {
       vis.forEach(s => {
         const sd = panelData.filter(d => d[series] === s).sort((a, b) => a[x] - b[x]);
         if (sd.length < 2) return;
+        // Linjerna efter Our World in Data (2026-12-01): 1,5 px med vit kontur under, en punkt vid
+        // varje år och en något större i slutet. Inga värden vid linjeslutet (Robin: bara namn, och
+        // namnen står i undertiteln); värdena står i tooltipen.
         const lg = d3.line().x(d => xScale(d[x])).y(d => yScale(d[y])).curve(curve);
+        const b = (seriesWidth && seriesWidth[s]) || 1.5;
+        g.append("path").datum(sd).attr("fill", "none").attr("stroke", "#ffffff")
+          .attr("stroke-width", b + 1.5).attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", lg);
         g.append("path").datum(sd).attr("fill", "none").attr("stroke", colorFor(s))
-          .attr("stroke-width", (seriesWidth && seriesWidth[s]) || 2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", lg);
+          .attr("stroke-width", b).attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", lg);
         const last = sd[sd.length - 1];
+        if (sd.length <= 40) sd.slice(0, -1).forEach(d => g.append("circle").attr("cx", xScale(d[x])).attr("cy", yScale(d[y]))
+          .attr("r", 1.7).attr("fill", colorFor(s)).attr("stroke", "#fff").attr("stroke-width", 0.6));
         g.append("circle").attr("cx", xScale(last[x])).attr("cy", yScale(last[y]))
-          .attr("r", 2.8).attr("fill", colorFor(s));
+          .attr("r", 3).attr("fill", colorFor(s)).attr("stroke", "#fff").attr("stroke-width", 1.2);
         ends.push({ s, yPos: yScale(last[y]), val: last[y], color: colorFor(s) });
       });
-
-      ends.sort((a, b) => a.yPos - b.yPos);
-      const minGap = 12;
-      for (let i = 1; i < ends.length; i++)
-        if (ends[i].yPos - ends[i - 1].yPos < minGap) ends[i].yPos = ends[i - 1].yPos + minGap;
-      for (let i = ends.length - 1; i >= 0; i--) {
-        if (ends[i].yPos > plotBot) ends[i].yPos = plotBot;
-        if (i > 0 && ends[i].yPos - ends[i - 1].yPos < minGap) ends[i - 1].yPos = ends[i].yPos - minGap;
-      }
-      ends.forEach(e => g.append("text").attr("x", gx + mL + plotW + 6).attr("y", e.yPos)
-        .attr("dy", "0.32em").attr("font-family", TYP.ui).attr("font-size", 10.5)
-        .attr("font-weight", 600).attr("fill", e.color).style("font-variant-numeric", "tabular-nums")
-        .text(curFormatEnd(e.val)));
 
       // ── hover ──
       if (interactive) {
         const cross = g.append("line").attr("y1", plotTop).attr("y2", plotBot)
-          .attr("stroke", "#9a9f9d").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
+          .attr("stroke", "#83888a").attr("stroke-width", 1).attr("stroke-dasharray", "3,3")
           .style("opacity", 0).style("pointer-events", "none");
         const dotsG = g.append("g").style("pointer-events", "none");
         g.append("rect").attr("x", gx + mL).attr("y", plotTop)

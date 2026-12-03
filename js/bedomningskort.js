@@ -37,11 +37,13 @@
 
 const B = 1200;                                   // kortets bredd
 const M = 60;                                     // marginal
-const INK = "#0D0D0D", MJUK = "#3B4742", DAMPAD = "#626a66", LINJE = "#e2e5df", KANT = "#d6dad3";
+const INK = "#000000", MJUK = "#000000", DAMPAD = "#000000", LINJE = "#d6d6d6", KANT = "#d6d6d6";
 
-const SERIF = { fam: "Source Serif 4", reserv: "Georgia, 'Times New Roman', serif" };
-const NEWS = { fam: "Newsreader", reserv: "Georgia, 'Times New Roman', serif" };
-const SANS = { fam: "Inter", reserv: "'Segoe UI', Arial, sans-serif" };
+// Region Hallands typsnitt (grafisk manual, 2026-12-01), som kortet på sidan: namnet och radrubrikerna
+// i identitetstypsnittet Lexend Deca, texten i Palatino Linotype och etiketter och tal i Arial
+const SERIF = { fam: "Palatino Linotype", reserv: "Palatino, 'Book Antiqua', Georgia, serif" };
+const NEWS = { fam: "Lexend Deca", reserv: "Arial, sans-serif" };
+const SANS = { fam: "Arial", reserv: "'Helvetica Neue', Helvetica, sans-serif" };
 const F = {
   etikett: { ...SANS, px: 15, vikt: 700 },
   vag: { ...SANS, px: 18, vikt: 500 },
@@ -88,7 +90,7 @@ function rundad(x, y, b, h, r) {
 // 1. LAYOUT
 // =============================================================================
 function layout(kort, bredd) {
-  const accent = kort.accent || "#2E4D96";
+  const accent = kort.accent || "#00664D";
   const inre = B - 2 * M;
   const L = [];
   const text = (x, y, s, f, fill, ank = "start") => L.push({ t: "text", x, y, s, f, fill, ank });
@@ -111,7 +113,7 @@ function layout(kort, bredd) {
   // ── Tal i korthet (2026-12-01): korten i tre rader med tal, jämförelse och svärm, de vanligaste
   //    yrkena och branscherna, och SCB:s bedömning med täckningsgraden. Data: talIKorthetData i
   //    omradesoversikt.js. Delen ligger på en svag ton av kapitlets färg, med vita kort. ──
-  const OMR = "#1C3578", HEL = "#5B7FC6", HELT = "#4F72B8";
+  const OMR = "#00664D", HEL = "#000000", HELT = "#000000";
   const cirkel = (cx, cy, r) => `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`;
   const kortyta = (x, yy, b, hh) => {
     L.push({ t: "bana", d: rundad(x, yy, b, hh, 8), fill: "#ffffff" });
@@ -157,15 +159,15 @@ function layout(kort, bredd) {
         const s = p.k.svarm;
         if (!s) return;
         const cy = yy + sH / 2, X = (v) => x0 + v / 100 * tb;
-        L.push({ t: "bana", d: `M${x0},${cy}H${x0 + tb}`, stroke: "#E6E9E3", sb: 1 });
+        L.push({ t: "bana", d: `M${x0},${cy}H${x0 + tb}`, stroke: "#D6D6D6", sb: 1 });
         s.pkt.forEach((q) => {
           const px = X(q.x), py = cy + q.k * p.steg;
           if (q.vald) { L.push({ t: "bana", d: cirkel(px, py, 7), fill: "#ffffff" }); L.push({ t: "bana", d: cirkel(px, py, 5), fill: OMR }); }
-          else L.push({ t: "bana", d: cirkel(px, py, 2.1), fill: "#BFC5BD" });
+          else L.push({ t: "bana", d: cirkel(px, py, 2.1), fill: "#C1E8C4" });
         });
         const halv = p.sH / 2 + 3;
-        L.push({ t: "bana", d: `M${X(s.medX)},${cy - halv}V${cy + halv}`, stroke: "#3f4643", sb: 1.5 });
-        text(X(s.medX), cy + halv + 11, "median", F.kMini, "#3f4643", "middle");
+        L.push({ t: "bana", d: `M${X(s.medX)},${cy - halv}V${cy + halv}`, stroke: "#000000", sb: 1.5 });
+        text(X(s.medX), cy + halv + 11, "median", F.kMini, "#000000", "middle");
         if (s.refX != null) L.push({ t: "bana", d: `M${X(s.refX)},${cy - halv}V${cy + halv}`, stroke: HEL, sb: 2 });
       });
       y += kh + 26;
@@ -189,13 +191,13 @@ function layout(kort, bredd) {
           p.rader.forEach((r, k) => text(x0 + 26, yy + F.lNamn.px * 0.8 + k * 19, r, F.lNamn, INK));
           text(x0 + tb, yy + F.lNamn.px * 0.8, p.tal, F.lTal, OMR, "end");
           const by = yy + p.rader.length * 19 + 4;
-          L.push({ t: "bana", d: rundad(x0 + 26, by, tb - 26, 4, 2), fill: "#EAEDE7" });
+          L.push({ t: "bana", d: rundad(x0 + 26, by, tb - 26, 4, 2), fill: "#C1E8C4" });
           if (p.andel != null) L.push({ t: "bana", d: rundad(x0 + 26, by, Math.max(3, (tb - 26) * Math.min(100, p.andel) / 100), 4, 2), fill: HEL });
           yy += postH(p) + 8;
         });
         if (pl.l.fot) {
           const fy = y + kh - pad - 20;
-          L.push({ t: "bana", d: `M${x0},${fy - 8}H${x0 + tb}`, stroke: "#EEF0EB", sb: 1 });
+          L.push({ t: "bana", d: `M${x0},${fy - 8}H${x0 + tb}`, stroke: "#D6D6D6", sb: 1 });
           text(x0, fy + F.lFot.px * 0.8, pl.l.fot, F.lFot, MJUK);
         }
       });
@@ -225,11 +227,11 @@ function layout(kort, bredd) {
       const gr = P.granser, lo = gr[0], hi = gr[gr.length - 1];
       const X = (v) => sx0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (sx1 - sx0);
       P.skala.forEach((s, i) => L.push({ t: "bana", d: rundad(X(gr[i]) + (i ? 1 : 0), sy, X(gr[i + 1]) - X(gr[i]) - (i ? 1 : 0), 12,
-        i === 0 ? [6, 0, 0, 6] : i === P.skala.length - 1 ? [0, 6, 6, 0] : 0), fill: s.farg, alfa: s.aktiv ? 0.9 : 0.32 }));
+        i === 0 ? [6, 0, 0, 6] : i === P.skala.length - 1 ? [0, 6, 6, 0] : 0), fill: s.farg }));   // full färg (manualen)
       L.push({ t: "bana", d: rundad(X(P.tackV) - 3, sy - 6, 6, 24, 3), fill: OMR, stroke: "#ffffff", sb: 2 });
       [90, 100, 110].forEach((v) => text(X(v), sy + 34, String(v), F.kMini, MJUK, "middle"));
-      text(sx0, sy + 34, "Brist", F.pSmå, "#B54708");
-      text(sx1, sy + 34, "Överskott", F.pSmå, "#1D4E89", "end");
+      text(sx0, sy + 34, "Brist", F.pSmå, "#A51300");
+      text(sx1, sy + 34, "Överskott", F.pSmå, "#004990", "end");
       if (noter.length) noter.forEach((r, j) => text(x0, y + kh - pad - (noter.length - 1 - j) * 18 - 4, r, F.kRef, MJUK));
       y += kh + 26;
     }
@@ -249,7 +251,7 @@ function layout(kort, bredd) {
   const nivaB = bredd(kort.vag.niva, F.vag), strecket = M + nivaB + 15;
   text(M, y + F.vag.px * 0.8, kort.vag.niva, F.vag, INK);
   if (strecket + 15 + bredd(kort.vag.omrade, F.vag) <= B - M) {
-    L.push({ t: "bana", d: `M${strecket},${y + 0.5}V${y + 17.5}`, stroke: "#9aa19d", sb: 1.2 });
+    L.push({ t: "bana", d: `M${strecket},${y + 0.5}V${y + 17.5}`, stroke: "#000000", sb: 1.2 });
     text(strecket + 15, y + F.vag.px * 0.8, kort.vag.omrade, F.vag, INK);
   } else {                                        // ryms inte bredvid varandra: området på raden under
     y += 27;
@@ -267,8 +269,9 @@ function layout(kort, bredd) {
     const x = M + i * (stegB + lucka);
     L.push(s.aktiv
       ? { t: "bana", d: rundad(x, y, stegB, 20, 4), fill: s.farg }
-      : { t: "bana", d: rundad(x, y + 4.5, stegB, 11, 3), fill: s.farg, alfa: sk.har ? 0.34 : 0.24 });
-    text(x + stegB / 2, y + 20 + 12 + F.steg.px * 0.8, s.namn, s.aktiv ? F.stegAktiv : F.steg, s.aktiv ? INK : DAMPAD, "middle");
+      // Övriga steg som kontur i stegets färg, inte tonade (manualen: ingen ändrad opacitet)
+      : { t: "bana", d: rundad(x + 0.75, y + 5.25, stegB - 1.5, 9.5, 3), fill: "#ffffff", stroke: sk.har ? s.farg : "#D6D6D6", sb: 1.5 });
+    text(x + stegB / 2, y + 20 + 12 + F.steg.px * 0.8, s.namn, s.aktiv ? F.stegAktiv : F.steg, INK, "middle");
   });
   y += 20 + 12 + 20;
   // Märkena under stegen: Halland på utbildningens steg, Riket på rikets
@@ -281,7 +284,7 @@ function layout(kort, bredd) {
       let x = M + i * (stegB + lucka) + stegB / 2 - totalt / 2;
       marken.forEach((m, j) => {
         const fylld = m === "Halland";
-        L.push({ t: "bana", d: rundad(x, y, matt[j], 22, 11), fill: fylld ? INK : "#ffffff", stroke: fylld ? null : "#aab0ab", sb: fylld ? 0 : 1 });
+        L.push({ t: "bana", d: rundad(x, y, matt[j], 22, 11), fill: fylld ? INK : "#ffffff", stroke: fylld ? null : "#000000", sb: fylld ? 0 : 1 });
         text(x + matt[j] / 2, y + 15.4, m, F.marke, fylld ? "#ffffff" : MJUK, "middle");
         x += matt[j] + 6;
       });
@@ -398,8 +401,8 @@ const logoSomBild = (logo) => new Promise((klar) => {
 async function inbaddadeTypsnitt(tecken) {
   try {
     const avbryt = new AbortController(), klocka = setTimeout(() => avbryt.abort(), 6000);
-    const url = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
-      + "&family=Newsreader:opsz,wght@6..72,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500"
+    // Bara Lexend Deca finns hos Google Fonts; Arial och Palatino Linotype pekas ut med namn
+    const url = "https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600"
       + "&text=" + encodeURIComponent(tecken);
     let css = await (await fetch(url, { signal: avbryt.signal })).text();
     const adresser = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1]))];

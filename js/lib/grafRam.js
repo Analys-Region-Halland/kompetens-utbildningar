@@ -23,19 +23,21 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
 // ── Typografi och färger (speglar style.scss) ──
+// Region Hallands kontorstypsnitt (grafisk manual, 2026-12-01): bara Arial i figurerna, också i
+// rubriken (Robin samma dag). Lexend Deca och Palatino Linotype används inte i figurerna.
 export const TYP = {
-  ui:    "'IBM Plex Sans', system-ui, -apple-system, sans-serif",
-  titel: "'Source Serif 4', Georgia, serif"
+  ui:    "Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif",
+  titel: "Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif"
 };
 
 export const FARG = {
-  ink:    "#1f2422",   // starkaste text i grafen (titel, x-axel)
-  text:   "#5b5b5b",   // axeletiketter, y-titel
-  mjuk:   "#8a8f8d",   // undertext, källa
-  dampad: "#c9cccb",   // nedtonade serier
-  grid:   "#d9d9d9",   // streckade gridlinjer
-  noll:   "#a8a8a8",   // nollinje / referens
-  axel:   "#c4c8c6",   // x-axelns baslinje
+  ink:    "#000000",   // starkaste text i grafen (titel, x-axel)
+  text:   "#000000",   // axeletiketter, y-titel
+  mjuk:   "#000000",   // undertext, källa, nedtonade etiketter (svart, inga gråtoner)
+  dampad: "#C1E8C4",   // nedtonade serier: Grön 3, ton i ton med Halland
+  grid:   "#d6d6d6",   // streckade gridlinjer
+  noll:   "#000000",   // nollinje / referens
+  axel:   "#d6d6d6",   // x-axelns baslinje
   gron:   "#00664D",
   bla:    "#004990"
 };
@@ -48,6 +50,181 @@ export const STORLEK = {
   yTitel: 12,      // horisontell y-titel
   axelTitel: 12    // x-axeltitel
 };
+
+// ── Etiketter vid punkter (spridningsdiagram), version 2 (2026-12-01) ──
+// Robin: "Vill alltid ha en connector till punkten i scatter, blir otydligt annars. Connectorerna
+// ska ha riktigt snygg utformning och kunna anta olika vinklar för bästa placering."
+// Varje etikett har alltid en ledlinje, i redaktionell stil (FT, NYT): ett rakt streck i valfri
+// vinkel från punktens kant till en knäpunkt, sedan en kort vågrät ansats in mot texten, som står
+// vertikalt centrerad på knäpunkten. Kandidaterna är 22 vinklar (var 15:e grad, aldrig lodrätt)
+// gånger upp till nio avstånd; alla prövas och den med lägst straff vinner (inte första lediga).
+// Spärrar: utanför ritytan, krock med en placerad etikett, ledlinje genom en etikett. Straff: täckta
+// punkter (vikt), ledlinje genom en punkt eller över en annan ledlinje, text närmare en annan punkt
+// än den egna, längd, branta vinklar och riktning in mot trängseln (bort från grannarna, annars
+// snett uppåt höger). De viktigaste placeras först (prio), sedan prövas alla om två varv. maste
+// (Halland, det valda) visas alltid: spärrarna blir höga straff för dem; övriga som inte får plats
+// visas inte (de syns vid hovring). Långa namn bryts på högst tre rader, inget ord kapas.
+//   placeraEtiketter(poster, { granser: { x0, x1, y0, y1 }, hinder: [{ x, y, r }], upptaget: [box] })
+//   poster: [{ px, py, r, text, stil: { size, weight }, maxB, prio, maste }]
+//   ger samma poster med .lage = { x, y, anchor, rader, radH, box, size, streck } eller .lage = null;
+//   streck = { d (SVG-väg), x1, y1, ex, ey, x2, y2 }; rita med ritaLedlinje.
+export const LEDLINJE = { ansats: 5, glapp: 3, bredd: 0.9, kontur: 3 };
+export function placeraEtiketter(poster, { granser, hinder = [], upptaget = [], avstand = [14, 20, 28, 38, 50, 64, 80, 100, 125] } = {}) {
+  const krock = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const korsar = (a, b) => {                           // två sträckor skär varandra
+    const k = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const A = [a[0], a[1]], B = [a[2], a[3]], C = [b[0], b[1]], D = [b[2], b[3]];
+    return k(A, B, C) * k(A, B, D) < 0 && k(C, D, A) * k(C, D, B) < 0;
+  };
+  const iRuta = (x, y, b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
+  const skarRuta = (s, b) => iRuta(s[0], s[1], b) || iRuta(s[2], s[3], b) ||
+    korsar(s, [b.x0, b.y0, b.x1, b.y0]) || korsar(s, [b.x1, b.y0, b.x1, b.y1]) ||
+    korsar(s, [b.x1, b.y1, b.x0, b.y1]) || korsar(s, [b.x0, b.y1, b.x0, b.y0]);
+  const avstTillStracka = (px, py, s) => {
+    const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / L2));
+    return Math.hypot(px - s[0] - t * dx, py - s[1] - t * dy);
+  };
+  // Förberedelse per etikett: rader, mått, grannar och riktningen bort från trängseln
+  const ordning = [...poster].sort((a, b) => (b.prio || 0) - (a.prio || 0)).map((e) => {
+    const stil = e.stil || { size: 11.5, weight: 400 };
+    // Bredden rymmer alltid det längsta ordet, så att inget ord kapas med "…"
+    const langstaOrd = Math.max(...String(e.text).split(/\s+/).map((o) => matText(o, stil)));
+    const rader = brytEtikett(String(e.text), Math.max(e.maxB || 140, langstaOrd + 1), stil, 3);
+    const radH = Math.round(stil.size * 1.2);
+    const w = Math.max(...rader.map((t) => matText(t, stil))), h = rader.length * radH;
+    const andra = hinder.filter((p) => !(Math.abs(p.x - e.px) < 0.5 && Math.abs(p.y - e.py) < 0.5));
+    let ax = 0, ay = 0;
+    andra.forEach((p) => {
+      const dx = e.px - p.x, dy = e.py - p.y, d = Math.hypot(dx, dy);
+      if (d > 0 && d < 90) { const v = (90 - d) / 90; ax += dx / d * v; ay += dy / d * v; }
+    });
+    return { e, stil, rader, radH, w, h, andra, r0: e.r || 4, tryck: Math.min(1, Math.hypot(ax, ay) / 1.5), bort: Math.atan2(ay, ax), bast: null };
+  });
+  // Lagda etiketter: rutor och ledlinjer per ägare (upptaget har ingen ägare)
+  const lagda = upptaget.map((b) => ({ agare: null, box: { ...b }, linjer: [] }));
+  const sok = (P) => {
+    const { e, w, h, andra, r0, tryck, bort } = P;
+    const ovriga = lagda.filter((l) => l.agare !== P);
+    const placerade = ovriga.map((l) => l.box), linjer = ovriga.flatMap((l) => l.linjer);
+    const maxSteg = e.maste ? avstand.length : 5;
+    let bast = null;
+    for (let si = 0; si < maxSteg; si++) {
+      const R = r0 + avstand[si];
+      for (let gr = 0; gr < 360; gr += 15) {
+        const t = gr * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+        if (Math.abs(s) > 0.97) continue;                        // aldrig rakt upp eller ned
+        const sidor = c > 0.26 ? [1] : c < -0.26 ? [-1] : [1, -1];
+        for (const sida of sidor) {
+          const ex = e.px + R * c, ey = e.py + R * s;            // knäpunkten
+          const fx = ex + sida * LEDLINJE.ansats;                // ansatsens slut
+          const tx = fx + sida * LEDLINJE.glapp;                 // textens början
+          const bx = sida > 0 ? tx : tx - w, by = ey - h / 2;
+          const box = { x0: bx - 2, x1: bx + w + 2, y0: by - 1, y1: by + h + 1 };
+          if (granser && (box.x0 < granser.x0 || box.x1 > granser.x1 || box.y0 < granser.y0 || box.y1 > granser.y1)) continue;
+          const overlapp = placerade.filter((b) => krock(box, b)).length;   // sista utvägen för maste
+          if (overlapp > 0 && !e.maste) continue;
+          const sx = e.px + (r0 + 1.5) * c, sy = e.py + (r0 + 1.5) * s;
+          const s1 = [sx, sy, ex, ey], s2 = [ex, ey, fx, ey];
+          // Ledlinje genom en annan etikett, eller en annan ledlinje genom den här texten: spärr för
+          // vanliga etiketter, högt straff för de som måste synas (annars kan de falla bort i smal bredd)
+          const genomText = placerade.filter((b) => skarRuta(s1, b) || skarRuta(s2, b)).length + linjer.filter((l) => skarRuta(l, box)).length;
+          if (!e.maste && genomText > 0) continue;
+          // egen punkt under texten (kan hända vid lodräta vinklar)
+          if (e.px + r0 > box.x0 && e.px - r0 < box.x1 && e.py + r0 > box.y0 && e.py - r0 < box.y1) continue;
+          const tack = d3sum(andra.filter((p) => p.x + p.r > box.x0 && p.x - p.r < box.x1 && p.y + p.r > box.y0 && p.y - p.r < box.y1), (p) => p.vikt ?? 1);
+          if (!e.maste && tack > 0) continue;
+          const genom = andra.filter((p) => avstTillStracka(p.x, p.y, s1) < p.r + 2.5 || avstTillStracka(p.x, p.y, s2) < p.r + 1.5).length;
+          if (!e.maste && genom > 0) continue;
+          const kryss = linjer.filter((l) => korsar(l, s1) || korsar(l, s2)).length;
+          if (!e.maste && kryss > 0) continue;
+          // Tvetydighet: texten ska ligga närmare sin egen punkt än någon annan punkt
+          const tillRuta = (x, y) => Math.hypot(Math.max(box.x0 - x, 0, x - box.x1), Math.max(box.y0 - y, 0, y - box.y1));
+          const egen = tillRuta(e.px, e.py);
+          const tvetydig = d3sum(andra.filter((p) => tillRuta(p.x, p.y) + 2 < egen), (p) => p.vikt ?? 1);
+          // Riktning: bort från grannarna när det är trångt, annars helst snett uppåt höger (-40°)
+          const mal = tryck > 0.15 ? bort : -40 * Math.PI / 180;
+          const vinkel = (1 - Math.cos(t - mal)) / 2;                       // 0 rätt håll, 1 motsatt
+          const lodrat = Math.max(0, Math.abs(s) - 0.8) * 40;               // brant ser stelt ut (75°: 6,6)
+          const straff = overlapp * 400 + genomText * 120 + tack * 40 + genom * 30 + kryss * 60 + Math.min(tvetydig, 3) * 18 + avstand[si] * 0.45 + Math.max(0, (avstand[si] - 30) / 10) ** 2 * 3 + vinkel * (4 + 8 * tryck) + lodrat;
+          if (!bast || straff < bast.straff) bast = { straff, box, bx, by, sida, sx, sy, ex, ey, fx, tx, s1, s2 };
+        }
+      }
+      // Ett rent läge på kort avstånd: gå inte längre ut (avståndet straffas ändå, men det sparar tid)
+      if (bast && bast.straff < avstand[si] * 0.45 + 6) break;
+    }
+    return bast;
+  };
+  const lagg = (P, b) => {
+    const i = lagda.findIndex((l) => l.agare === P);
+    if (i >= 0) lagda.splice(i, 1);
+    P.bast = b;
+    if (b) lagda.push({ agare: P, box: b.box, linjer: [b.s1, b.s2] });
+  };
+  // Först i prioritetsordning, sedan två omtag: varje etikett prövas om när alla andra ligger på
+  // plats och flyttar om den hittar ett bättre läge (de först placerade tog annars de bästa
+  // platserna även när en granne behövde dem mer). En etikett som inte fick plats prövas igen.
+  ordning.forEach((P) => lagg(P, sok(P)));
+  for (let varv = 0; varv < 2; varv++) {
+    let andrat = false;
+    ordning.forEach((P) => {
+      const ny = sok(P);               // bästa läget givet alla andra (det nuvarande ingår bland kandidaterna)
+      if (!ny) return;
+      if (!P.bast || Math.abs(ny.ex - P.bast.ex) > 0.5 || Math.abs(ny.ey - P.bast.ey) > 0.5 || ny.sida !== P.bast.sida) andrat = true;
+      lagg(P, ny);
+    });
+    if (!andrat) break;
+  }
+  const f = (v) => Math.round(v * 10) / 10;
+  ordning.forEach((P) => {
+    const b = P.bast;
+    if (!b) { P.e.lage = null; return; }
+    const streck = {
+      d: `M${f(b.sx)},${f(b.sy)}L${f(b.ex)},${f(b.ey)}L${f(b.fx)},${f(b.ey)}`,
+      x1: b.sx, y1: b.sy, ex: b.ex, ey: b.ey, x2: b.fx, y2: b.ey
+    };
+    P.e.lage = { x: b.tx, y: b.by, anchor: b.sida > 0 ? "start" : "end", rader: P.rader, radH: P.radH, box: b.box, streck, size: P.stil.size };
+  });
+  return poster;
+}
+const d3sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+// Ledlinjen: vit kontur under (håller isär den från punkter och rutnät), sedan ett tunt streck i
+// etikettens färg med runda ändar och knä. g är en d3-markering; ger linjens element.
+export function ritaLedlinje(g, streck, { farg = "#000000", bredd = LEDLINJE.bredd, klass = "label-connector", namn = null } = {}) {
+  g.append("path").attr("class", klass + "-kontur").attr("d", streck.d).attr("fill", "none")
+    .attr("stroke", "#ffffff").attr("stroke-width", bredd + LEDLINJE.kontur).attr("stroke-linecap", "round").attr("stroke-linejoin", "round")
+    .attr("data-label", namn);
+  return g.append("path").attr("class", klass).attr("d", streck.d).attr("fill", "none")
+    .attr("stroke", farg).attr("stroke-width", bredd).attr("stroke-linecap", "round").attr("stroke-linejoin", "round")
+    .attr("data-label", namn).attr("data-bredd", bredd);
+}
+
+// ── Vänsterlinjen (2026-12-01) ──
+// Robin: rubriken, etiketterna och grupperna ska vara "vänsterställda i perfekt linje". Text som
+// börjar till vänster i figuren (radetiketter, gruppernas rubriker, y-titeln, y-axelns tal) står på
+// x = VANSTER, som style.scss lägger exakt under rubrikens indrag (.graf-svg-container). Ramar och
+// markeringar av rader börjar på x = 0 och hänger alltså ut i marginalen.
+export const VANSTER = 10;
+
+// ── Grupper i en figur (hantel, lollipopRader, bro; 2026-12-01) ──
+// Robin: "inte så stark bakgrund utan snarare tydligare inramning och MYCKET snyggare" rubrik, inga
+// versaler. Gruppen är en vit yta med en kant i Grön 3; rubriken står överst till vänster i Arial
+// fet 14 px, svart och i vanlig skrift, med samma korta markering i Grön 1 som kortradernas rubriker.
+// Rubriken står på vänsterlinjen (ingen markering före, så att linjen blir obruten); ramen börjar på 0.
+export const PANEL_STIL = { kant: "#C1E8C4", kantB: 1.5, rx: 8, rubrik: { size: 14, weight: 700 } };
+export function panelRubrik(g, { namn, halo = false } = {}) {
+  const t = g.append("text").attr("x", VANSTER).attr("y", 23)
+    .attr("font-family", TYP.ui).attr("font-size", PANEL_STIL.rubrik.size).attr("font-weight", PANEL_STIL.rubrik.weight)
+    .attr("fill", "#000000").text(namn);
+  if (halo) t.attr("stroke", "#ffffff").attr("stroke-width", 5).attr("stroke-linejoin", "round").style("paint-order", "stroke");
+  return g;
+}
+export function panelRam(svg, { x, y, w, h, namn = null }) {
+  const b = PANEL_STIL.kantB;
+  svg.append("rect").attr("x", x + b / 2).attr("y", y + b / 2).attr("width", w - b).attr("height", h - b).attr("rx", PANEL_STIL.rx)
+    .attr("fill", "#ffffff").attr("stroke", PANEL_STIL.kant).attr("stroke-width", b);
+  if (namn != null) panelRubrik(svg.append("g").attr("transform", `translate(0,${y})`), { namn });
+}
 
 // Standardpalett för serier: Region Hallands grön och blå först
 export const SERIEFARGER = ["#00664D", "#004990", "#FF7E00", "#433C9D", "#2DB8F6", "#A51300", "#895B42"];
@@ -215,6 +392,9 @@ function _lum(c) {
 export function textFarg(farg) {
   let c = d3.rgb(farg);
   if (!c || Number.isNaN(c.r)) return FARG.ink;
+  // Manualens ljusa toner (Grön 3, Blå 3 …) blir svart text; att mörka dem gav en grågrön ton
+  // (2026-12-01). Färgen syns i markören bredvid.
+  if (1.05 / (_lum(c) + 0.05) < 1.8) return FARG.ink;
   for (let i = 0; i < 12 && 1.05 / (_lum(c) + 0.05) < 4.5; i++) c = c.darker(0.15);
   return c.formatHex();
 }
@@ -229,6 +409,10 @@ export function markorSvg(form, farg, { em = false } = {}) {
     case "ruta":  return svg(`<rect x="-5.5" y="-5.5" width="11" height="11" rx="2" fill="${farg}"/>`);
     case "linje": return svg(`<line x1="-6.5" x2="6.5" y1="0" y2="0" stroke="${farg}" stroke-width="3" stroke-linecap="round"/>`);
     case "romb":  return svg(`<path d="M0,-5.6 L5.6,0 L0,5.6 L-5.6,0 Z" fill="#fff" stroke="${farg}" stroke-width="1.8"/>`);
+    // Stapel, lodrätt streck och pil (2026-12-02): radens värde, jämförelsevärdet och förändringen i hantel.js
+    case "stapel": return svg(`<rect x="-6.5" y="-4" width="13" height="8" fill="${farg}"/>`);
+    case "streck": return svg(`<line x1="0" x2="0" y1="-6.5" y2="6.5" stroke="${farg}" stroke-width="3"/>`);
+    case "pil":   return svg(`<line x1="-6.5" x2="1" y1="0" y2="0" stroke="${farg}" stroke-width="2.6"/><path d="M6.8,0 L0,-4.6 L0,4.6 Z" fill="${farg}"/>`);
     default:      return svg(`<circle r="5.4" fill="${farg}"/>`);
   }
 }
@@ -407,12 +591,18 @@ export function skapaRam({ title = null, subtitle = null, caption = null } = {})
 // =============================================================================
 
 // Y-axel: bara etiketter, ingen linje, inga tick-streck
-export function stilYAxel(g, { dx = -8 } = {}) {
+// Talen står på vänsterlinjen (2026-12-01): axelgruppens förskjutning läses ur transform, och
+// talen vänsterställs på x = VANSTER i figuren. Utan förskjutning (axel i en panel) som förut.
+// Med uttryckligt dx (axlar i små multiplar, linjediagramFacet) högerställs talen mot axeln som förut.
+export function stilYAxel(g, { dx = null } = {}) {
   g.select(".domain").remove();
   g.selectAll(".tick line").remove();
+  const m = /translate\(\s*([-\d.]+)/.exec(g.attr("transform") || "");
+  const tx = m ? +m[1] : 0;
+  const vanster = dx == null && tx > VANSTER + 12;
   g.selectAll(".tick text")
-    .attr("x", dx)
-    .attr("text-anchor", "end")
+    .attr("x", vanster ? VANSTER - tx : (dx ?? -8))
+    .attr("text-anchor", vanster ? "start" : "end")
     .attr("fill", FARG.text)
     .attr("font-size", STORLEK.tick)
     .attr("font-family", TYP.ui)
@@ -492,7 +682,10 @@ export function xTitel(svg, { x, y, text }) {
 //                            onSelect: (i) => switchMeasure(i) });
 //   yt.set("Index", 3)      // uppdatera titel + aktivt val
 // =============================================================================
-export function yTitel(svg, { x, y, text = "", options = null, activeIndex = 0, onSelect = null, body = null } = {}) {
+// Sedan 2026-12-01 står titeln alltid på vänsterlinjen (VANSTER), oavsett x, så att den linjerar med
+// figurens rubrik och radetiketterna; fastX: true behåller x (för en titel inne i en panel).
+export function yTitel(svg, { x, y, text = "", options = null, activeIndex = 0, onSelect = null, body = null, fastX = false } = {}) {
+  if (!fastX) x = VANSTER;
   const valbar = Array.isArray(options) && options.length > 1 && body;
   const g = svg.append("g")
     .attr("class", "graf-ytitel" + (valbar ? " graf-ytitel--valbar" : ""))
@@ -869,9 +1062,9 @@ export function tooltipHtml(rubrik, rader, { extra = null } = {}) {
     <div class="graf-tooltip-lista">${rows}</div>${extra ? `<div class="graf-tooltip-extra">${extra}</div>` : ""}`;
 }
 
-// Y-titelns standardposition: flush med y-etiketternas vänsterkant, ovanför axeln
+// Y-titelns standardposition: på vänsterlinjen, ovanför axeln (2026-12-01)
 export function yTitelPos(marginLeft, marginTop) {
-  return { x: marginLeft, y: marginTop - 12 };
+  return { x: VANSTER, y: marginTop - 12 };
 }
 
 // =============================================================================

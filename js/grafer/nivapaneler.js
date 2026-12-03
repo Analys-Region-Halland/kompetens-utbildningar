@@ -24,10 +24,17 @@
 // (grafRam.js, namnIText). Innehållet får då ctx.iUndertitel, namnen som står i
 // undertiteln, och kan lämna dem utanför sin egen legend (utbildningsvy: legendHide).
 //
+// Tillägg 2026-12-01: matt växlar mellan mått, ett i taget (Robin: arbetslöshet och
+// aktivitetsgrad ska inte stå på samma skala; prognosen ska kunna visas som kvot och antal).
+//   matt: { label: "Mått", options: ["Arbetslöshet", "Aktivitetsgrad"], noter: ["…", "…"], activeIndex: 0 }
+// Flikarna står ovanför panelerna med en förklaring av det valda måttet (noter[i]).
+// subtitle och varje panels nyckeltal får då vara funktioner av måttets index, och
+// innehall får ctx.matt. Vid ett byte ritas huvudena om och de öppna panelerna på nytt.
+//
 // All CSS ligger i style.scss (GRAFSYSTEM, .graf-panel…).
 // =============================================================================
 
-import { skapaRam, medNycklar } from "../lib/grafRam.js";
+import { skapaRam, medNycklar, flikrad } from "../lib/grafRam.js";
 
 const PIL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -38,9 +45,12 @@ export function nivapaneler({
   logo = null,
   paneler = [],
   legend = null,
-  subtitleKeys = null
+  subtitleKeys = null,
+  matt = null
 } = {}) {
-  const ram = skapaRam({ title, subtitle, caption });
+  let mattIndex = matt ? (matt.activeIndex || 0) : 0;
+  const vid = (v) => (typeof v === "function" ? v(mattIndex) : v);
+  const ram = skapaRam({ title, subtitle: vid(subtitle), caption });
   let iUndertitel = new Set();
   if (legend && legend.length) {
     ram.onUndertitel((res) => { iUndertitel = res ? res.traffade : new Set(); });
@@ -50,6 +60,7 @@ export function nivapaneler({
   ram.tools.append("div").attr("class", "graf-tools-knappar");   // här lägger js/lib/synpunkt.js sin knapp
   ram.svgWrap.remove();
   const lista = ram.body.append("div").attr("class", "graf-paneler");
+  const omritning = [];
 
   paneler.filter(Boolean).forEach((p, i) => {
     const kroppId = `graf-panel-${Math.random().toString(36).slice(2, 8)}-${i}`;
@@ -67,12 +78,16 @@ export function nivapaneler({
 
     const rad = huvud.append("div").attr("class", "graf-panel-rad");
     const tal = rad.append("div").attr("class", "graf-panel-nyckeltal");
-    (p.nyckeltal || []).forEach((n) => {
-      const t = tal.append("div").attr("class", "graf-panel-tal" + (n.ton ? ` graf-panel-tal--${n.ton}` : ""));
-      t.append("span").attr("class", "graf-panel-tal-etikett").text(n.etikett);
-      t.append("span").attr("class", "graf-panel-tal-varde").text(n.varde);
-      if (n.not) t.append("span").attr("class", "graf-panel-tal-not").text(n.not);
-    });
+    const ritaNyckeltal = () => {
+      tal.selectAll("*").remove();
+      (vid(p.nyckeltal) || []).forEach((n) => {
+        const t = tal.append("div").attr("class", "graf-panel-tal" + (n.ton ? ` graf-panel-tal--${n.ton}` : ""));
+        t.append("span").attr("class", "graf-panel-tal-etikett").text(n.etikett);
+        t.append("span").attr("class", "graf-panel-tal-varde").text(n.varde);
+        if (n.not) t.append("span").attr("class", "graf-panel-tal-not").text(n.not);
+      });
+    };
+    ritaNyckeltal();
     const vaxla = rad.append("div").attr("class", "graf-panel-vaxla");
     const vaxlaText = vaxla.append("span").attr("class", "graf-panel-vaxla-text");
     vaxla.append("span").attr("class", "graf-panel-vaxla-ikon").html(PIL);
@@ -83,7 +98,7 @@ export function nivapaneler({
     let ritad = false;
     const satt = (oppen) => {
       if (oppen && !ritad && typeof p.innehall === "function") {
-        const nod = p.innehall({ iUndertitel });
+        const nod = p.innehall({ iUndertitel, matt: mattIndex });
         if (nod) inre.node().appendChild(nod);
         ritad = true;
       }
@@ -97,7 +112,31 @@ export function nivapaneler({
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); vaxlaLage(); }
     });
     satt(!!p.oppen);
+    // Vid byte av mått: nya nyckeltal i huvudet, innehållet ritas om (de öppna panelerna nu,
+    // de stängda när de öppnas)
+    omritning.push(() => {
+      ritaNyckeltal();
+      inre.selectAll("*").remove();
+      ritad = false;
+      if (sek.classed("ar-oppen")) satt(true);
+    });
   });
+
+  if (matt && matt.options && matt.options.length > 1) {
+    const fl = flikrad(ram, [{
+      label: matt.label || "Mått",
+      options: matt.options,
+      activeIndex: mattIndex,
+      onSelect: (i) => {
+        mattIndex = i;
+        not.text(matt.noter ? matt.noter[i] || "" : "");
+        if (typeof subtitle === "function") ram.setSubtitle(vid(subtitle));
+        omritning.forEach((f) => f());
+      }
+    }]);
+    const not = fl.el.append("p").attr("class", "graf-flik-not")
+      .text(matt.noter ? matt.noter[mattIndex] || "" : "");
+  }
 
   return ram.container.node();
 }
