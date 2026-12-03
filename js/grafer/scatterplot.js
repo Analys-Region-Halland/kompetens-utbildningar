@@ -72,7 +72,14 @@ export function scatterplot(data, {
   colorLegend = false,    // true = färggrupperna som legend ovanför plotytan (de står inte i undertiteln)
   refLines = null,        // { x: { value, label? }, y: { value, label? }, color?, name? }: streckade
                           // referenslinjer genom ett jämförelsevärde, t.ex. rikets förändring
-  ring = null             // [etiketter]: punkterna ringas in och får alltid etikett i fet stil
+  ring = null,            // [etiketter]: punkterna ringas in och får alltid etikett i fet stil
+  // Tillägg 2026-12-03 (Robins genomgång av kapitel 02): ytor bakom punkterna som visar grupperna
+  zones = null,           // [{ namn, fill, textColor, rects: [{ x0, x1, y0, y1, label }] }]: en grupp kan
+                          // bestå av flera rektanglar (en L-formad yta). Gränser som saknas går till
+                          // axelns kant. label: "no" | "nv" | "so" | "sv" sätter namnet i den rektangelns
+                          // hörn (nordost osv.); utelämnas det står inget namn i rektangeln. fill null =
+                          // ingen färg (vit yta). Ytorna klipps mot plotytan och följer med vid zoom.
+  zeroLines = false       // true: heldragna svarta linjer genom x = 0 och y = 0
 } = {}) {
 
   // ── Layout ──
@@ -161,6 +168,45 @@ export function scatterplot(data, {
     .attr("x", axisLeft).attr("y", marginTop)
     .attr("width", plotRight - axisLeft).attr("height", height - marginTop - marginBottom);
 
+  // Ytorna bakom allt annat (zones), ritas om i renderRefDiagonal
+  const zoneGroup = svg.append("g").attr("class", "scatter-zoner").attr("clip-path", `url(#${clipId})`);
+  function renderZones() {
+    zoneGroup.selectAll("*").remove();
+    if (!zones || !zones.length) return;
+    const [xa, xb] = xScale.domain(), [ya, yb] = yScale.domain();
+    const kl = (v, lo, hi, fallback) => Math.max(lo, Math.min(hi, v == null ? fallback : v));
+    const PAD = 6;
+    // Först alla fält, sedan alla namn, så att inget fält täcker ett namn
+    const namn = [];
+    zones.forEach(z => (z.rects || []).forEach(r => {
+      const x0 = kl(r.x0, xa, xb, xa), x1 = kl(r.x1, xa, xb, xb);
+      const y0 = kl(r.y0, ya, yb, ya), y1 = kl(r.y1, ya, yb, yb);
+      const L = xScale(x0), R = xScale(x1), T = yScale(y1), B = yScale(y0);
+      if (R - L <= 0.5 || B - T <= 0.5) return;
+      if (z.fill) zoneGroup.append("rect").attr("x", L).attr("y", T).attr("width", R - L).attr("height", B - T).attr("fill", z.fill);
+      if (r.label) namn.push({ text: z.namn, farg: z.textColor || FARG.ink, horn: r.label, L, R, T, B });
+    }));
+    // Namnet på en rad om det ryms, annars ett ord per rad; ryms inte ens det längsta ordet står inget namn.
+    // På smala skärmar står inga namn i ytorna (de krockar med referenslinjernas etiketter); förklaringen
+    // ovanför plotytan bär dem.
+    const TECKEN = 6.4, RAD = 13;
+    if (plotRight - axisLeft < 420) return;
+    namn.forEach(n => {
+      const w = n.R - n.L - 2 * PAD, h = n.B - n.T - 2 * PAD;
+      let rader = [n.text];
+      if (n.text.length * TECKEN > w) rader = n.text.split(" ");
+      if (Math.max(...rader.map(r => r.length)) * TECKEN > w || rader.length * RAD + 2 > h) return;
+      const ost = n.horn.endsWith("o"), nord = n.horn.startsWith("n");
+      const forsta = nord ? n.T + PAD + 10 : n.B - PAD - (rader.length - 1) * RAD;
+      const t = zoneGroup.append("text")
+        .attr("x", ost ? n.R - PAD : n.L + PAD).attr("y", forsta)
+        .attr("text-anchor", ost ? "end" : "start")
+        .attr("font-family", TYP.ui).attr("font-size", 11).attr("font-weight", 700).attr("fill", n.farg)
+        .attr("stroke", "#fff").attr("stroke-width", 3).attr("stroke-linejoin", "round").style("paint-order", "stroke");
+      rader.forEach((r, i) => t.append("tspan").attr("x", ost ? n.R - PAD : n.L + PAD).attr("dy", i ? RAD : 0).text(r));
+    });
+  }
+
   // Grid
   const thin = (ticks) => ticks.length > 6 ? ticks.filter((_, i) => i % 2 === 0) : ticks;
   const xGridGroup = svg.append("g").attr("class", "grid-lines-x").attr("clip-path", `url(#${clipId})`);
@@ -193,6 +239,17 @@ export function scatterplot(data, {
   const refGroup = svg.append("g").attr("class", "ref-group").attr("clip-path", `url(#${clipId})`);
   function renderRefDiagonal() {
     refGroup.selectAll("*").remove();
+    renderZones();
+    // Nollinjerna (zeroLines): heldragna och svarta, under referenslinjerna
+    if (zeroLines) {
+      const [xa, xb] = xScale.domain(), [ya, yb] = yScale.domain();
+      if (0 > xa && 0 < xb) refGroup.append("line").attr("class", "scatter-noll")
+        .attr("x1", xScale(0)).attr("x2", xScale(0)).attr("y1", yScale(yb)).attr("y2", yScale(ya))
+        .attr("stroke", FARG.noll).attr("stroke-width", 1.3);
+      if (0 > ya && 0 < yb) refGroup.append("line").attr("class", "scatter-noll")
+        .attr("x1", xScale(xa)).attr("x2", xScale(xb)).attr("y1", yScale(0)).attr("y2", yScale(0))
+        .attr("stroke", FARG.noll).attr("stroke-width", 1.3);
+    }
     // Rät linje med given lutning och intercept (t.ex. en regressionslinje räknad i R)
     if (fitLine && Number.isFinite(fitLine.slope) && Number.isFinite(fitLine.intercept)) {
       const [xa, xb] = xScale.domain();

@@ -15,6 +15,15 @@
 //     likadant kort med hela meningar: { kapitel, rubrik, text, href }. Med href blir
 //     hela kortet en länk till kapitlet.
 //
+//   omvandlingsmodell({ drivkrafter, dynamik, individ, struktur }, { title, subtitle, caption })
+//     Kapitel 02:s modell (Robins genomgång 2026-12-03), efter SOU 2008:21:
+//     drivkrafterna överst (drivkrafter: { rubrik, text, delar: [{ rubrik, text }] }),
+//     som verkar på sysselsättningsdynamiken i en streckad ram med två kort
+//     (dynamik: { rubrik, text, delar: [{ rubrik, text }, { rubrik, text }] }),
+//     individens omställning till vänster med en dubbelpil in i ramen och
+//     strukturomvandlingen till höger (individ, struktur: { rubrik, text }).
+//     Samma kort som kompetensmodell. På smala skärmar staplas allt uppifrån och ned.
+//
 //   geografimodell({ bor, arbetar, bada, ut, in, ar, region,
 //                    vanster: { rubrik, text }, hoger: { rubrik, text },
 //                    mitt: { rubrik }, utText, inText }, { title, subtitle, caption })
@@ -121,6 +130,47 @@ export function kompetensmodell(spec, opts = {}) {
   kort(matchning, "rv-hel");
   if (framtid) ned("mitt");
   kort(framtid, "rv-hel");
+
+  return ram.container.node();
+}
+
+// ── Strukturomvandlingen: drivkrafter, sysselsättningsdynamik och individen ──────
+const HOGERPIL = '<svg viewBox="0 0 40 16" width="34" height="16" aria-hidden="true"><path d="M3 8h33" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M31 3l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+export function omvandlingsmodell(spec, opts = {}) {
+  const ram = ramFor("rv-omvandling", opts);
+  const yta = ram.body.append("div").attr("class", "ms-yta");
+  const { drivkrafter = {}, dynamik = {}, individ, struktur } = spec;
+
+  const kort = (foralder, d, klass = "") => {
+    if (!d) return null;
+    const el = foralder.append("div").attr("class", `rv-kort ${klass}`);
+    el.append("div").attr("class", "rv-kort-rubrik").text(d.rubrik || "");
+    if (d.text) el.append("p").attr("class", "rv-kort-text").text(d.text);
+    return el;
+  };
+
+  // Drivkrafterna: en grön ram med fyra likadana kort
+  const driv = yta.append("div").attr("class", "rv-driv");
+  driv.append("div").attr("class", "rv-driv-etikett").text(drivkrafter.rubrik || "Drivkrafter");
+  if (drivkrafter.text) driv.append("p").attr("class", "rv-ram-text").text(drivkrafter.text);
+  const drivRad = driv.append("div").attr("class", "rv-driv-rad");
+  (drivkrafter.delar || []).forEach(d => kort(drivRad, d, "rv-kort--liten"));
+
+  const nat = yta.append("div").attr("class", "rv-omv-nat");
+  nat.append("div").attr("class", "rv-omv-pil-ned").html(NEDPIL);
+  kort(nat, individ, "rv-omv-individ");
+  nat.append("div").attr("class", "rv-omv-pil rv-omv-pil--individ").html(DUBBELPIL);
+
+  // Sysselsättningsdynamiken: streckad ram med de två korten
+  const dyn = nat.append("div").attr("class", "rv-omv-dynamik");
+  dyn.append("div").attr("class", "rv-ram-etikett").text(dynamik.rubrik || "Sysselsättningsdynamik");
+  if (dynamik.text) dyn.append("p").attr("class", "rv-ram-text").text(dynamik.text);
+  const dynRad = dyn.append("div").attr("class", "rv-omv-dynamik-rad");
+  (dynamik.delar || []).forEach(d => kort(dynRad, d, "rv-kort--liten"));
+
+  nat.append("div").attr("class", "rv-omv-pil rv-omv-pil--struktur").html(HOGERPIL);
+  kort(nat, struktur, "rv-omv-struktur");
 
   return ram.container.node();
 }

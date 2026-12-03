@@ -19,7 +19,7 @@
 //   (Şahin m.fl. 2014)                  poster med tre eller fler författare
 //
 // Inget skrivs för hand i kapitelfilerna: en hänvisning blir länk så snart posten finns
-// i källförteckningen. Kontrollen _claude_arbete/kontroll-kallor.mjs använder samma
+// i källförteckningen. Förteckningen läggs sist i en utfällbar ram (se ramaIn nedan). Kontrollen _claude_arbete/kontroll-kallor.mjs använder samma
 // tolkning och rapporterar hänvisningar som saknar post och poster som aldrig används.
 
 const AR = "\\d{4}[a-z]?|u\\.å\\.";
@@ -250,7 +250,61 @@ export function lankaKallhanvisningar(rapport) {
     lista.appendChild(k.p);
   });
 
+  ramaIn(lista, poster.length);
   initKallkort(rapport, poster);
+}
+
+// ── Källförteckningen i en utfällbar ram ──
+//
+// Robin 2026-12-03: förteckningen i en ram med mindre text, som läsaren fäller ut och som
+// inte är bredare än löptexten. Avsnittets rubrik ("Källor") flyttas in i raden som fäller
+// ut ramen, så att menyn hittar den som förut. Utan skript visas förteckningen öppen.
+// En länk till en post i förteckningen (numret för en källa utan egen länk, "Till
+// källförteckningen" i kortet eller en adress med #post) fäller ut ramen först.
+
+function ramaIn(lista, antal) {
+  if (lista.closest("details.kr-kallor")) return;
+  const rubrik = lista.closest(".kr-rapport-sektion")?.querySelector("h2");
+  const ram = document.createElement("details");
+  ram.className = "kr-kallor";
+  const rad = document.createElement("summary");
+  if (rubrik) rad.appendChild(rubrik);
+  else rad.append("Källor");
+  const n = document.createElement("span");
+  n.className = "kr-kallor-antal";
+  n.textContent = `(${antal})`;
+  rad.appendChild(n);
+  lista.before(ram);
+  ram.append(rad, lista);
+  fallUtVidLank();
+}
+
+let lyssnarPaLankar = false;
+function fallUtVidLank() {
+  if (lyssnarPaLankar) return;
+  lyssnarPaLankar = true;
+  const fallUt = (id, rulla) => {
+    if (!id) return;
+    let mal = null;
+    try { mal = document.getElementById(decodeURIComponent(id)); } catch { return; }
+    const ram = mal?.closest("details.kr-kallor");
+    if (!ram || ram.open) return;
+    ram.open = true;
+    if (rulla) mal.scrollIntoView({ block: "center" });
+  };
+  // Fångas innan länken följs, så att posten syns när sidan rullar dit
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href*='#']");
+    if (!a) return;
+    const url = new URL(a.getAttribute("href"), location.href);
+    if (url.pathname === location.pathname) fallUt(url.hash.slice(1), false);
+  }, true);
+  window.addEventListener("hashchange", () => fallUt(location.hash.slice(1), true));
+  fallUt(location.hash.slice(1), true);
+  // Utskriften tar med hela förteckningen
+  window.addEventListener("beforeprint", () => {
+    document.querySelectorAll("details.kr-kallor").forEach((d) => { d.open = true; });
+  });
 }
 
 // ── Kortet som visas när pekaren hålls över ett nummer ──

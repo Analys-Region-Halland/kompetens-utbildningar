@@ -1,1 +1,191 @@
-{}
+{
+  "rapport": {
+    "avsandare": "En rapport från",
+    "titel": "Kompetens",
+    "titel_accent": "i Halland",
+    "underrubrik": "Kompetensbehov och kompetensförsörjning i Hallands län",
+    "ingress": "Alla regioner i Sverige har i uppdrag att fastställa mål och prioriteringar för det regionala kompetensförsörjningsarbetet samt tillhandahålla bedömningar av länets kompetensbehov, på både kort och lång sikt. I den här rapporten beskriver och analyserar vi kompetensbehoven i Hallands län.",
+    "utgivare": "Region Halland",
+    "uppdaterad": "2027",
+    "uppdaterad_kort": "2027"
+  },
+  "kommuner": [
+    {
+      "id": "1384",
+      "namn": "Kungsbacka"
+    },
+    {
+      "id": "1383",
+      "namn": "Varberg"
+    },
+    {
+      "id": "1382",
+      "namn": "Falkenberg"
+    },
+    {
+      "id": "1380",
+      "namn": "Halmstad"
+    },
+    {
+      "id": "1381",
+      "namn": "Laholm"
+    },
+    {
+      "id": "1315",
+      "namn": "Hylte"
+    }
+  ],
+  "kapitel": [
+    {
+      "id": "sammanfattning",
+      "nummer": 0,
+      "kategori": "Sammanfattning",
+      "titel": "Sammanfattning",
+      "ingress": "Här kommer sammanfattningar av rapporten och ett bildspel med allt.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "innehall", "titel": "Sammanfattningar och bildspel", "nr": "01" }
+      ],
+      "beskrivning": "Här kommer sammanfattningar av rapporten och ett bildspel med allt."
+    },
+    {
+      "id": "bakgrund",
+      "nummer": 1,
+      "kategori": "Bakgrund och introduktion",
+      "titel": "Kompetensförsörjning i Hallands län",
+      "ingress": "Region Halland har i uppdrag att främja kompetensförsörjningen i Hallands län och denna rapport syftar till att utifrån ett statistiskt perspektiv klargöra uppdragets förutsättningar.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "omradet", "titel": "Kompetensförsörjning är ett viktigt men komplext område", "nr": "01" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Rapportens ramverk: vad kompetensförsörjning är, varför den är komplex att studera och hur platsen, efterfrågan, utbudet, matchningen och geografin hänger ihop. Modellen över kompetensförsörjningens delar är också rapportens kapitelindelning och säger vad varje kapitel studerar."
+    },
+    {
+      "id": "utgangslaget",
+      "nummer": 2,
+      "kategori": "Utgångsläget",
+      "titel": "Det halländska utgångsläget",
+      "ingress": "Sedan 1990 har befolkningen och jobben i Sverige samlats i allt färre regioner. Halland hör till de län som har vuxit mest, men länet har vuxit mer som en plats att bo på än som en plats att arbeta på.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
+        { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
+        { "id": "regioner", "titel": "Vilka regioner har vuxit sedan 1990?", "nr": "2.1", "niva": 2 },
+        { "id": "halland", "titel": "Hur har Halland vuxit sedan 1990?", "nr": "2.2", "niva": 2 },
+        { "id": "boende", "titel": "Har Halland vuxit som bostadsort eller som arbetsplats?", "nr": "2.3", "niva": 2 },
+        { "id": "branscher", "titel": "Hur har efterfrågan på arbetskraft förändrats sedan 1990?", "nr": "2.4", "niva": 2 },
+        { "id": "slutsatser", "titel": "Analys och slutsatser", "nr": "03" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Följer befolkningen och jobben i Sveriges län och kommuner 1990–2024 och ringar in Hallands plats i strukturomvandlingen: ett län som har vuxit kraftigt, men mer som bostadsort än som arbetsplats."
+    },
+    {
+      "id": "kompetensbehov",
+      "nummer": 3,
+      "kategori": "Efterfrågan",
+      "titel": "Vilka är dagens kompetensbehov i Hallands län?",
+      "ingress": "Efterfrågan är arbetsgivarnas sida av kompetensförsörjningen: de jobb som behöver fyllas på arbetsplatserna i Halland och den kompetens som jobben kräver.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
+        { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
+        { "id": "branscher", "titel": "Vilka branscher bär den halländska arbetsmarknaden?", "nr": "2.1", "niva": 2 },
+        { "id": "yrken", "titel": "Vilka yrken och vilken utbildning efterfrågas?", "nr": "2.2", "niva": 2 },
+        { "id": "sammansattning", "titel": "Vad skiljer Hallands jobb från andra läns?", "nr": "2.3", "niva": 2 },
+        { "id": "befolkningsdriven", "titel": "Hur stor del av efterfrågan följer befolkningen?", "nr": "2.4", "niva": 2 },
+        { "id": "utbildning", "titel": "Vilken utbildning har de som arbetar i Halland?", "nr": "2.5", "niva": 2 },
+        { "id": "ersattningsbehov", "titel": "Hur många jobb behöver fyllas när de anställda går i pension?", "nr": "2.6", "niva": 2 },
+        { "id": "lediga-jobb", "titel": "Var rekryterar arbetsgivarna just nu?", "nr": "2.7", "niva": 2 },
+        { "id": "informella", "titel": "Vad söker arbetsgivarna utöver utbildningen?", "nr": "2.8", "niva": 2 },
+        { "id": "kompetenser", "titel": "Vad står det i de halländska annonserna?", "nr": "2.9", "niva": 2 },
+        { "id": "slutsatser", "titel": "Analys och slutsatser", "nr": "03" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Följer arbetsgivarnas efterfrågan i Halland från branscherna och yrkena till utbildningen hos dem som arbetar här, pensionsavgångarna, de lediga jobben och platsannonserna. Kapitlet prövar vad som skiljer länets jobb från andra läns och visar att efterfrågan i Halland följer befolkningen mer än i nästan alla andra län."
+    },
+    {
+      "id": "kompetensforsorjning",
+      "nummer": 4,
+      "kategori": "Utbud",
+      "titel": "Vilken kompetens finns att tillgå i Hallands län?",
+      "ingress": "Utbudet är de personer som kan ta ett arbete hos en arbetsgivare i Halland, oavsett om de bor i länet eller pendlar hit, och den kompetens de har.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
+        { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
+        { "id": "arbetskraftsutbud", "titel": "Finns det fler i Halland som kan arbeta?", "nr": "2.1", "niva": 2 },
+        { "id": "utbildningsniva", "titel": "Har hallänningarna den utbildning som jobben kräver?", "nr": "2.2", "niva": 2 },
+        { "id": "utbildningsgrupper", "titel": "Vilka utbildningar har hallänningarna?", "nr": "2.3", "niva": 2 },
+        { "id": "attrahera", "titel": "Lockar Halland kompetens utifrån?", "nr": "2.4", "niva": 2 },
+        { "id": "slutsatser", "titel": "Analys och slutsatser", "nr": "03" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Följer utbudet av arbetskraft i Halland: hur stor del av befolkningen som står till arbetsmarknadens förfogande, vilken utbildning hallänningarna har och hur utbudet fylls på och töms genom utbildningen, flyttningarna, invandringen och pendlingen. Utbildningsrapporterna fördjupar bilden utbildning för utbildning."
+    },
+    {
+      "id": "matchning",
+      "nummer": 5,
+      "kategori": "Matchning",
+      "titel": "Hur väl fungerar matchningen på den halländska arbetsmarknaden?",
+      "ingress": "Vad matchning är, varför mötet mellan utbud och efterfrågan inte alltid blir av och för vem, vad det kostar och hur väl det fungerar i Halland.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
+        { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
+        { "id": "sysselsattning", "titel": "Kommer hallänningarna i arbete?", "nr": "2.1", "niva": 2 },
+        { "id": "arbetsloshet", "titel": "Vilka står utan arbete?", "nr": "2.2", "niva": 2 },
+        { "id": "efterfragan", "titel": "Vad söker arbetsgivarna utan att finna?", "nr": "2.3", "niva": 2 },
+        { "id": "matchningslaget", "titel": "Brist på jobb eller brist på matchning?", "nr": "2.4", "niva": 2 },
+        { "id": "utbildning-yrke", "titel": "Har de som arbetar rätt jobb?", "nr": "2.5", "niva": 2 },
+        { "id": "slutsatser", "titel": "Analys och slutsatser", "nr": "03" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Reder ut vad matchning är och följer mötet mellan arbetskraften och arbetsgivarna i Halland: vilka som kommer i arbete, vilka som står utan och vad arbetsgivarna söker utan att finna. Kapitlet prövar om arbetslösheten beror på brist på jobb eller på brist på matchning, och om de som arbetar har ett yrke som motsvarar utbildningen."
+    },
+    {
+      "id": "utbildning",
+      "nummer": 6,
+      "kategori": "Prognos 2040",
+      "titel": "Framtidsutsikter",
+      "ingress": "Kompetensförsörjningen handlar också om de behov som väntar. Kapitlet följer SCB:s framskrivning av tillgången och efterfrågan på arbetskraft i Halland fram till 2040 och visar för vilka utbildningar tillgången väntas bli mindre eller större än efterfrågan, om utvecklingen fortsätter som tidigare.",
+      "farg": "#00664D",
+      "avsnitt": [
+        { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
+        { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
+        { "id": "aggregat", "titel": "Hur väntas arbetsmarknaden i Halland förändras fram till 2040?", "nr": "2.1", "niva": 2 },
+        { "id": "prognos", "titel": "Var väntas bristerna fram till 2040?", "nr": "2.2", "niva": 2 },
+        { "id": "fordjupningar", "titel": "Hur ser framtiden ut för den enskilda utbildningen och branschen?", "nr": "2.3", "niva": 2 },
+        { "id": "slutsatser", "titel": "Analys och slutsatser", "nr": "03" },
+        { "id": "kallor", "titel": "Källor", "nr": "" }
+      ],
+      "beskrivning": "Går igenom hur SCB:s framskrivning till 2040 är byggd och vad den kan användas till, följer hela arbetsmarknaden i Halland från branscherna till tillgången och efterfrågan på utbildade, visar var brist och överskott väntas och leder vidare till utbildningsrapporterna och branschrapporterna."
+    }
+  ],
+  "fordjupningar": [
+    {
+      "id": "branscher",
+      "kapitel": "kompetensbehov",
+      "kategori": "Branscher",
+      "titel": "Kompetensläget i Hallands branscher",
+      "farg": "#00664D",
+      "beskrivning": "Detaljerad analys av Hallands branscher med yrkesstruktur, demografi, pendling och framtidsutsikter per näringsgren.",
+      "antal": "15 branscher",
+      "namn": "Branschrapporter",
+      "kort": "Detaljerad analys per bransch",
+      "intro": "För fördjupad information om specifika branscher finns separata branschrapporter med detaljerad analys av yrkesstruktur, demografi, pendling och framtidsutsikter inom respektive näringsgren."
+    },
+    {
+      "id": "utbildningar",
+      "kapitel": "kompetensforsorjning",
+      "kategori": "Utbildningar",
+      "titel": "Demografi, arbetsmarknad och prognoser för Hallands utbildningar",
+      "farg": "#00664D",
+      "beskrivning": "Detaljerad analys av över 100 utbildningsgrupper med nulägesstatistik, prognoser och trender per utbildningsområde.",
+      "antal": "110 utbildningsgrupper",
+      "namn": "Utbildningsrapporter",
+      "kort": "Detaljerad analys per utbildningsgrupp",
+      "intro": "För fördjupad information om specifika utbildningsområden finns separata utbildningsrapporter med detaljerad analys av arbetsmarknadsutfall, matchningsgrad och framtidsprognoser för respektive utbildningsinriktning."
+    }
+  ]
+}
