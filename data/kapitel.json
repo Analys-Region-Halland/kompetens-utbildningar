@@ -6,8 +6,8 @@
     "underrubrik": "Kompetensbehov och kompetensförsörjning i Hallands län",
     "ingress": "Alla regioner i Sverige har i uppdrag att fastställa mål och prioriteringar för det regionala kompetensförsörjningsarbetet samt tillhandahålla bedömningar av länets kompetensbehov, på både kort och lång sikt. I den här rapporten beskriver och analyserar vi kompetensbehoven i Hallands län.",
     "utgivare": "Region Halland",
-    "uppdaterad": "2027",
-    "uppdaterad_kort": "2027"
+    "uppdaterad": "december 2026",
+    "uppdaterad_kort": "2026"
   },
   "kommuner": [
     {
@@ -41,12 +41,13 @@
       "nummer": 0,
       "kategori": "Sammanfattning",
       "titel": "Sammanfattning",
-      "ingress": "Här kommer sammanfattningar av rapporten och ett bildspel med allt.",
+      "ingress": "Hela rapporten i ett bildspel på tio minuter: de viktigaste nedslagen i varje kapitel och kapitlens slutsatser samlade.",
+      "lank": "sammanfattning/",
       "farg": "#00664D",
       "avsnitt": [
-        { "id": "innehall", "titel": "Sammanfattningar och bildspel", "nr": "01" }
+        { "id": "innehall", "titel": "Rapporten i korthet", "nr": "01" }
       ],
-      "beskrivning": "Här kommer sammanfattningar av rapporten och ett bildspel med allt."
+      "beskrivning": "Hela rapporten i ett bildspel på tio minuter: de viktigaste nedslagen i varje kapitel och kapitlens slutsatser samlade."
     },
     {
       "id": "bakgrund",
@@ -172,6 +173,14 @@
       "beskrivning": "Detaljerad analys av Hallands branscher med yrkesstruktur, demografi, pendling och framtidsutsikter per näringsgren.",
       "antal": "15 branscher",
       "namn": "Branschrapporter",
+      "oppna": "Öppna branschrapporterna",
+      "fraga": "Vilken kompetens behöver arbetsgivarna i Hallands branscher, och hur förändras behoven? Länets 15 branscher en i taget, från det som förändrar kompetensbehoven till det som arbetsgivarna söker nu och framåt.",
+      "innehall": [
+        "Vad förändrar kompetensbehoven?",
+        "Vilka arbetar i branschen, och vilken utbildning har de?",
+        "Vilka jobb och kompetenser söker arbetsgivarna?",
+        "Hur många väntas arbeta i branschen 2040?"
+      ],
       "kort": "Detaljerad analys per bransch",
       "intro": "För fördjupad information om specifika branscher finns separata branschrapporter med detaljerad analys av yrkesstruktur, demografi, pendling och framtidsutsikter inom respektive näringsgren."
     },
@@ -184,6 +193,14 @@
       "beskrivning": "Detaljerad analys av över 100 utbildningsgrupper med nulägesstatistik, prognoser och trender per utbildningsområde.",
       "antal": "110 utbildningsgrupper",
       "namn": "Utbildningsrapporter",
+      "oppna": "Öppna utbildningsrapporterna",
+      "fraga": "Hur går det på arbetsmarknaden för den som har en viss utbildning, och räcker de utbildade till framöver? Invånarna i Halland i 110 utbildningsgrupper, med en sammanfattande bedömning för varje utbildning.",
+      "innehall": [
+        "Hur många har utbildningen, och vilka är de?",
+        "Leder utbildningen till arbete?",
+        "Vilket arbete leder utbildningen till, och var?",
+        "Räcker de utbildade fram till 2040?"
+      ],
       "kort": "Detaljerad analys per utbildningsgrupp",
       "intro": "För fördjupad information om specifika utbildningsområden finns separata utbildningsrapporter med detaljerad analys av arbetsmarknadsutfall, matchningsgrad och framtidsprognoser för respektive utbildningsinriktning."
     }

@@ -19,6 +19,8 @@ import { hallandskarta } from "./kartor/halland.js";
 import { kartgalleri, grafgalleri } from "./kartgalleri.js";
 
 const LOGO = "logo_vit.svg";
+// Pilen i rader, paneler och länkar (ärver textfärgen)
+const PIL = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
 
 function h(tag, attrs = {}, ...barn) {
   const el = document.createElement(tag);
@@ -70,6 +72,7 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
       h("a", { class: "kr-forsatt-logo", href: "./" }, h("img", { src: LOGO, alt: r.utgivare })),
       h("div", { class: "kr-forsatt-lankar" },
         h("a", { href: "#innehall" }, "Innehåll"),
+        ...fordj.map((f) => h("a", { href: `${f.id}/` }, f.namn || f.titel)),
         harGrafer ? h("a", { href: "#grafgalleri", onclick: oppnaGalleri }, "Grafgalleriet") : null)),
     h("div", { class: "kr-forsatt-inner" },
       h("div", { class: "kr-forsatt-text" },
@@ -79,7 +82,9 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
         h("div", { class: "kr-forsatt-cta" },
           // Hela rapporten i ett flöde (rapport/, byggs av rapport/bygg-rapport.mjs)
           forst ? h("a", { class: "kr-forsatt-knapp", href: "rapport/" }, "Läs hela rapporten") : null,
-          h("a", { class: "kr-forsatt-sek", href: "#innehall" }, "Välj kapitel")),
+          forst && forst.lank
+            ? h("a", { class: "kr-forsatt-sek", href: forst.lank }, "Rapporten på tio minuter")
+            : h("a", { class: "kr-forsatt-sek", href: "#innehall" }, "Välj kapitel")),
         h("p", { class: "kr-forsatt-avsandare" },
           `${r.avsandare} ${r.utgivare}, ${r.uppdaterad}. ${omfang}`)),
       h("figure", { class: "kr-forsatt-figur" },
@@ -97,19 +102,45 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
         h("a", { href: `${f.id}/` }, [f.namn || f.titel, f.antal].filter(Boolean).join(", "))));
     const visaKat = k.kategori && k.kategori !== k.titel;
     lista.appendChild(h("li", { class: "kr-toc-rad", id: `kapitel-${k.id}` },
-      h("div", { class: "kr-toc-merke" },
-        h("span", { class: "kr-toc-num", "aria-hidden": "true" }, tva(k.nummer)),
-        visaKat ? h("span", { class: "kr-toc-kat" }, k.kategori) : null),
-      h("h3", { class: "kr-toc-titel" },
-        // Kapitlet i flödet (rapport/#<id>); kapitelsidan <id>/ finns kvar för den som länkar dit
-        h("a", { href: `rapport/#${k.id}` }, h("span", { class: "visually-hidden" }, `Kapitel ${tva(k.nummer)}: `), k.titel)),
-      k.ingress ? h("p", { class: "kr-toc-ingress" }, k.ingress) : null,
-      fordjEl.length ? h("div", { class: "kr-toc-fordj" }, ...fordjEl) : null));
+      h("span", { class: "kr-toc-num", "aria-hidden": "true" }, tva(k.nummer)),
+      h("div", { class: "kr-toc-kropp" },
+        visaKat ? h("p", { class: "kr-toc-kat" }, k.kategori) : null,
+        h("h3", { class: "kr-toc-titel" },
+          // Kapitlet i flödet (rapport/#<id>); kapitelsidan <id>/ finns kvar för den som länkar dit.
+          // k.lank: kapitlet har en egen sida som inte läses i flödet (sammanfattningens bildspel).
+          h("a", { href: k.lank || `rapport/#${k.id}` }, h("span", { class: "visually-hidden" }, `Kapitel ${tva(k.nummer)}: `), k.titel)),
+        k.ingress ? h("p", { class: "kr-toc-ingress" }, k.ingress) : null,
+        fordjEl.length ? h("div", { class: "kr-toc-fordj" }, ...fordjEl) : null),
+      h("span", { class: "kr-toc-pil", "aria-hidden": "true", html: PIL })));
   });
 
+  // Delens huvud till vänster (rubrik, en mening, en länk), innehållet till höger
+  const delHuvud = (rubrik, id, text, lank) => h("div", { class: "kr-del-huvud" },
+    h("h2", { class: "kr-del-rubrik", id }, rubrik),
+    text ? h("p", { class: "kr-del-text" }, text) : null,
+    lank || null);
+
+  // ── FÖRDJUPNINGAR ── en panel per fördjupning: vad den svarar på och vad den innehåller
+  const paneler = fordj.map((f) => h("article", { class: "kr-fordj-panel" },
+    f.antal ? h("p", { class: "kr-fordj-antal" }, STOR(f.antal)) : null,
+    h("h3", { class: "kr-fordj-titel" }, h("a", { href: `${f.id}/` }, f.namn || f.titel)),
+    f.fraga ? h("p", { class: "kr-fordj-fraga" }, f.fraga) : null,
+    (f.innehall || []).length
+      ? h("ul", { class: "kr-fordj-lista" }, ...f.innehall.map((t) => h("li", {}, t)))
+      : null,
+    h("span", { class: "kr-fordj-knapp", "aria-hidden": "true" }, f.oppna || "Öppna", h("span", { html: PIL }))));
+
   const innehall = h("main", { class: "kr-innehall", id: "innehall", tabindex: "-1" },
-    h("h2", { class: "kr-innehall-rubrik", id: "kapitel" }, "Innehåll"),
-    lista);
+    h("section", { class: "kr-del", "aria-labelledby": "kapitel" },
+      delHuvud("Innehåll", "kapitel",
+        "Från ramverket och utgångsläget över efterfrågan, utbud och matchning till utsikterna fram till 2040.",
+        h("a", { class: "kr-del-lank", href: "rapport/" }, "Läs hela rapporten", h("span", { "aria-hidden": "true", html: PIL }))),
+      lista),
+    paneler.length ? h("div", { class: "kr-del-band" },
+      h("section", { class: "kr-del kr-del--fordj", id: "fordjupningar", "aria-labelledby": "fordjupningar-rubrik" },
+        delHuvud("Fördjupningar", "fordjupningar-rubrik",
+          "Rapportens kapitel beskriver hela länet. Fördjupningarna går in på den enskilda branschen och den enskilda utbildningen."),
+        h("div", { class: "kr-fordj" }, ...paneler))) : null);
 
   // ── FOT ──
   const footer = h("footer", { class: "kr-footer" },
