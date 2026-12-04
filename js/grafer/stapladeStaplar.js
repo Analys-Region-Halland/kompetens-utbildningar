@@ -90,6 +90,8 @@ export function stapladeStaplar(initialData, {
   colors = SERIEFARGER,
   yOrder = null,
   bold = [],
+  highlight = null,         // (2026-12-04) y-värden vars staplar behåller sin färg; övriga rader tonas ned
+                            // (FARG.dampad), som highlight i lollipop. Utan värde ritas alla i sin färg.
   measures = null,
   measureLabel = "Region",
   time = null,
@@ -166,6 +168,9 @@ export function stapladeStaplar(initialData, {
   const farg = Array.isArray(colors)
     ? d3.scaleOrdinal().domain(groups).range(colors)
     : (g) => colors[g] ?? "#999";
+  // Markerade rader (option highlight): staplarna i övriga rader får den nedtonade färgen
+  const markerade = Array.isArray(highlight) && highlight.length ? new Set(highlight) : null;
+  const radFarg = (grupp, radKey) => markerade && !markerade.has(radKey) ? FARG.dampad : farg(grupp);
 
   // ── Layout ──
   const marginTop = 34;
@@ -412,7 +417,7 @@ export function stapladeStaplar(initialData, {
       segs.select("rect").transition().duration(350)
         .attr("x", s => xs(s.x0)).attr("y", s => grouped ? gIdx(s) * (barHeight + 2) : 0)
         .attr("width", s => Math.max(0, xs(s.x1) - xs(s.x0) - (grouped ? 0 : 1))).attr("height", barHeight)
-        .attr("fill", s => farg(s.grupp));
+        .attr("fill", s => radFarg(s.grupp, s.rad.key));
       if (grouped) {
         segs.select("text.inl")
           .attr("text-anchor", s => s.v < 0 ? "end" : "start").attr("fill", FARG.ink).attr("font-weight", 500)
@@ -430,7 +435,7 @@ export function stapladeStaplar(initialData, {
           return (v[1] - v[0]) >= (h[1] - h[0]) ? v : h;
         };
         segs.select("text.inl")
-          .attr("fill", s => autoLabelColor ? etikettFarg(farg(s.grupp)) : "#fff")
+          .attr("fill", s => autoLabelColor ? etikettFarg(radFarg(s.grupp, s.rad.key)) : "#fff")
           .attr("x", s => d3.sum(fri(s)) / 2).attr("y", barHeight / 2).attr("dy", "0.35em")
           .text(s => {
             const [a, b] = fri(s);
@@ -486,7 +491,7 @@ export function stapladeStaplar(initialData, {
         const rubrik = `${delar.join(" · ")}${totTooltip != null ? ` <span style="font-weight:400;color:${FARG.mjuk}">${totTooltip} totalt</span>` : ""}`;
         const vardeTxt = z => grouped ? fmt(z.v) : (nyStil && !visaAndel) ? fmtMatt()(z.antal) : (xAntal ? `${fmtAndel1(z.andel)} (${fmtAntal(z.antal)})` : fmtAndel1(z.andel));
         const rader = s.rad.seg.map(z => ({
-          namn: z.grupp, farg: farg(z.grupp), fokus: z.grupp === s.grupp,
+          namn: z.grupp, farg: radFarg(z.grupp, s.rad.key), fokus: z.grupp === s.grupp,
           varde: vardeTxt(z)
         }));
         // Kommunvyn: länets värde för samma del står kvar i tooltipen (summa eller snitt)
