@@ -7,7 +7,7 @@
 //
 //   FÖRSÄTT   avsändare, titel, underrubrik, ingress, knappen "Läs hela rapporten" (första
 //             kapitlet; varje kapitel slutar med en länk till nästa, js/toc.js), grafgalleriet
-//             som textlänk, en rad om rapportens omfång och Hallandskartan med tätorterna.
+//             som textlänk, avsändarraden och Hallandskartan med tätorterna.
 //   INNEHÅLL  en rad per kapitel i läsordning: nummer och kategori, rubriken och kapitlets
 //             ingress (kapitel.json: ingress). Fördjupningen står som textlänk i raden för det
 //             kapitel den hör till (fordjupningar[].kapitel).
@@ -40,8 +40,6 @@ function h(tag, attrs = {}, ...barn) {
 }
 
 const tva = (n) => String(n).padStart(2, "0");
-const ORD = ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv"];
-const ordTal = (n) => (n >= 0 && n < ORD.length ? ORD[n] : String(n));
 const STOR = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extra = null }) {
@@ -60,12 +58,6 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
 
   // ── FÖRSÄTT ──
   const kartEl = h("div", { class: "kr-forsatt-karta" });
-
-  // Rapportens omfång i en mening: "Sju kapitel och två fördjupningar med 65 grafer."
-  const omfang = [
-    `${STOR(ordTal(kapitel.length))} kapitel`,
-    fordj.length ? `${ordTal(fordj.length)} fördjupningar` : null
-  ].filter(Boolean).join(" och ") + (harGrafer ? ` med ${ggalleri.antal} grafer` : "") + ".";
 
   const forsatt = h("header", { class: "kr-forsatt" },
     h("nav", { class: "kr-forsatt-nav", "aria-label": "Rapporten" },
@@ -86,7 +78,7 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
             ? h("a", { class: "kr-forsatt-sek", href: forst.lank }, "Rapporten på tio minuter")
             : h("a", { class: "kr-forsatt-sek", href: "#innehall" }, "Välj kapitel")),
         h("p", { class: "kr-forsatt-avsandare" },
-          `${r.avsandare} ${r.utgivare}, ${r.uppdaterad}. ${omfang}`)),
+          `${r.avsandare} ${r.utgivare}, ${r.uppdaterad}.`)),
       h("figure", { class: "kr-forsatt-figur" },
         kartEl,
         h("figcaption", {}, `Hallands ${orter.length} tätorter, ytan efter folkmängd 2024. Källa: SCB.`))));
