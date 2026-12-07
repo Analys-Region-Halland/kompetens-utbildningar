@@ -74,8 +74,10 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
         h("div", { class: "kr-forsatt-cta" },
           // Hela rapporten i ett flöde (rapport/, byggs av rapport/bygg-rapport.mjs)
           forst ? h("a", { class: "kr-forsatt-knapp", href: "rapport/" }, "Läs hela rapporten") : null,
-          forst && forst.lank
-            ? h("a", { class: "kr-forsatt-sek", href: forst.lank }, "Rapporten på tio minuter")
+          // Sammanfattningen (kapitel 00) är sedan 2026-12-07 modellen med svaren i korthet och läses
+          // i flödet som de andra kapitlen (bildspelet, som hade en egen sida via k.lank, är borttaget).
+          forst && forst.id === "sammanfattning"
+            ? h("a", { class: "kr-forsatt-sek", href: forst.lank || `rapport/#${forst.id}` }, "Rapporten i korthet")
             : h("a", { class: "kr-forsatt-sek", href: "#innehall" }, "Välj kapitel")),
         h("p", { class: "kr-forsatt-avsandare" },
           `${r.avsandare} ${r.utgivare}, ${r.uppdaterad}.`)),
@@ -99,7 +101,7 @@ export function oversikt({ data, geo, orter = [], kartor = [], grafer = [], extr
         visaKat ? h("p", { class: "kr-toc-kat" }, k.kategori) : null,
         h("h3", { class: "kr-toc-titel" },
           // Kapitlet i flödet (rapport/#<id>); kapitelsidan <id>/ finns kvar för den som länkar dit.
-          // k.lank: kapitlet har en egen sida som inte läses i flödet (sammanfattningens bildspel).
+          // k.lank: kapitlet har en egen sida som inte läses i flödet (används inte sedan 2026-12-07).
           h("a", { href: k.lank || `rapport/#${k.id}` }, h("span", { class: "visually-hidden" }, `Kapitel ${tva(k.nummer)}: `), k.titel)),
         k.ingress ? h("p", { class: "kr-toc-ingress" }, k.ingress) : null,
         fordjEl.length ? h("div", { class: "kr-toc-fordj" }, ...fordjEl) : null),

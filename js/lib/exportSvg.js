@@ -282,6 +282,13 @@ export function addExportButton(container, chartSvg, options) {
         opts.subtitleDelar = [...subNode.childNodes].map((n) => n.nodeType === Node.ELEMENT_NODE && n.classList.contains("graf-nyckel")
           ? { text: n.textContent, farg: n.getAttribute("data-farg") } : { text: n.textContent });
       }
+      // Åldersinfons etikett (js/lib/aldersinfo.js) följer med i källraden, så att en sparad figur
+      // säger vilket åldersspann den gäller
+      const infoNode = container.select(".graf-info-knapp span:last-child").node();
+      const infoText = infoNode ? infoNode.textContent.trim() : "";
+      if (infoText && !(opts.caption || "").includes(infoText)) {
+        opts.caption = `${opts.caption ? opts.caption.replace(/\s+$/, "") + " " : ""}${infoText}.`;
+      }
       const svgString = createExportSvg(chartSvg, opts);
       downloadSvg(svgString, filename);
     } catch (err) {

@@ -130,7 +130,9 @@ export function stapladeStaplar(initialData, {
                              // procenttecken när enheten står i undertiteln (standard: "12 %" eller antalet)
   nivaer = null,
   subtitleKeys = null,       // { "Matchning inom grupperna": "matchningen inom utbildningsnivåerna" } (2026-11-19)
-  legendInSubtitle = true    // false = legenden står kvar även när gruppnamnen står i undertiteln
+  legendInSubtitle = true,   // false = legenden står kvar även när gruppnamnen står i undertiteln
+  baraIAndel = []            // (2026-12-07) y-värden som bara visas i andel-läget, t.ex. en summarad
+                             // ("Alla branscher") som i antal-läget skulle trycka ihop skalan för övriga rader
 } = {}) {
 
   // ── State ──
@@ -241,6 +243,7 @@ export function stapladeStaplar(initialData, {
       const rest = ys.filter(k => !fasta.includes(k)).sort((a, b) => val(b) - val(a));
       ys = [...fasta, ...rest];
     }
+    if (!visaAndel && Array.isArray(baraIAndel) && baraIAndel.length) ys = ys.filter(k => !baraIAndel.includes(k));
     return ys;
   }
 

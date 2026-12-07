@@ -13,7 +13,9 @@
 //     hela: ram: { rubrik, text }. Inuti, uppifrån och ned: platsen, efterfrågan ⇄
 //     utbudet sida vid sida, matchningen och framtidsutsikterna. Varje del är ett
 //     likadant kort med hela meningar: { kapitel, rubrik, text, href }. Med href blir
-//     hela kortet en länk till kapitlet.
+//     hela kortet en länk till kapitlet. Valfritt per kort (sammanfattningens modell,
+//     2026-12-07): fraga (kapitlets huvudfråga, litet under namnet) och not (en rad
+//     under texten, avskild med en linje).
 //
 //   omvandlingsmodell({ drivkrafter, dynamik, individ, struktur }, { title, subtitle, caption })
 //     Kapitel 02:s modell (Robins genomgång 2026-12-03), efter SOU 2008:21:
@@ -110,7 +112,15 @@ export function kompetensmodell(spec, opts = {}) {
     const huvud = el.append("div").attr("class", "rv-kort-huvud");
     huvud.append("div").attr("class", "rv-kort-kapitel").text(d.kapitel || "");
     huvud.append("div").attr("class", "rv-kort-rubrik").text(d.rubrik || "");
+    // Sammanfattningens modell (2026-12-07): kapitlets huvudfråga står litet under namnet,
+    // och en not (till exempel var strategierna beskrivs) under texten. Båda är valfria.
+    if (d.fraga) {
+      const fraga = huvud.append("p").attr("class", "rv-kort-fraga");
+      fraga.append("span").attr("class", "rv-kort-fraga-etikett").text((d.fragaEtikett || "Huvudfråga") + ": ");
+      fraga.append("span").text(d.fraga);
+    }
     if (d.text) el.append("p").attr("class", "rv-kort-text").text(d.text);
+    if (d.not) el.append("p").attr("class", "rv-kort-not").text(d.not);
     if (d.href) el.append("span").attr("class", "rv-kort-lankpil").html(LANKPIL);
   };
   const ned = (lage) => nat.append("div").attr("class", `rv-pil-ned rv-pil-ned--${lage}`).html(NEDPIL);

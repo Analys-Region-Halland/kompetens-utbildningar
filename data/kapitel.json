@@ -41,13 +41,12 @@
       "nummer": 0,
       "kategori": "Sammanfattning",
       "titel": "Sammanfattning",
-      "ingress": "Hela rapporten i ett bildspel på tio minuter: de viktigaste nedslagen i varje kapitel och kapitlens slutsatser samlade.",
-      "lank": "sammanfattning/",
+      "ingress": "Rapportens svar samlade i modellen över kompetensförsörjningens delar: huvudfrågan i varje kapitel och svaret i korthet på var och en av dem.",
       "farg": "#00664D",
       "avsnitt": [
         { "id": "innehall", "titel": "Rapporten i korthet", "nr": "01" }
       ],
-      "beskrivning": "Hela rapporten i ett bildspel på tio minuter: de viktigaste nedslagen i varje kapitel och kapitlens slutsatser samlade."
+      "beskrivning": "Rapportens svar samlade i modellen över kompetensförsörjningens delar: huvudfrågan i varje kapitel och svaret i korthet på var och en av dem."
     },
     {
       "id": "bakgrund",
@@ -66,10 +65,11 @@
       "id": "utgangslaget",
       "nummer": 2,
       "kategori": "Utgångsläget",
-      "titel": "Det halländska utgångsläget",
+      "titel": "Vilket utgångsläge har Halland för kompetensförsörjningen?",
       "ingress": "Sedan 1990 har befolkningen och jobben i Sverige samlats i allt färre regioner. Halland hör till de län som har vuxit mest, men länet har vuxit mer som en plats att bo på än som en plats att arbeta på.",
       "farg": "#00664D",
       "avsnitt": [
+        { "id": "svaret", "titel": "Svaret i korthet", "nr": "" },
         { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
         { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
         { "id": "regioner", "titel": "Vilka regioner har vuxit sedan 1990?", "nr": "2.1", "niva": 2 },
@@ -89,6 +89,7 @@
       "ingress": "Efterfrågan är arbetsgivarnas sida av kompetensförsörjningen: de jobb som behöver fyllas på arbetsplatserna i Halland och den kompetens som jobben kräver.",
       "farg": "#00664D",
       "avsnitt": [
+        { "id": "svaret", "titel": "Svaret i korthet", "nr": "" },
         { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
         { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
         { "id": "branscher", "titel": "Vilka branscher bär den halländska arbetsmarknaden?", "nr": "2.1", "niva": 2 },
@@ -113,6 +114,7 @@
       "ingress": "Utbudet är de personer som kan ta ett arbete hos en arbetsgivare i Halland, oavsett om de bor i länet eller pendlar hit, och den kompetens de har.",
       "farg": "#00664D",
       "avsnitt": [
+        { "id": "svaret", "titel": "Svaret i korthet", "nr": "" },
         { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
         { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
         { "id": "arbetskraftsutbud", "titel": "Finns det fler i Halland som kan arbeta?", "nr": "2.1", "niva": 2 },
@@ -132,6 +134,7 @@
       "ingress": "Vad matchning är, varför mötet mellan utbud och efterfrågan inte alltid blir av och för vem, vad det kostar och hur väl det fungerar i Halland.",
       "farg": "#00664D",
       "avsnitt": [
+        { "id": "svaret", "titel": "Svaret i korthet", "nr": "" },
         { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
         { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
         { "id": "sysselsattning", "titel": "Kommer hallänningarna i arbete?", "nr": "2.1", "niva": 2 },
@@ -147,11 +150,12 @@
     {
       "id": "utbildning",
       "nummer": 6,
-      "kategori": "Prognos 2040",
-      "titel": "Framtidsutsikter",
+      "kategori": "Framtidsutsikter",
+      "titel": "Räcker kompetensen i Hallands län fram till 2040?",
       "ingress": "Kompetensförsörjningen handlar också om de behov som väntar. Kapitlet följer SCB:s framskrivning av tillgången och efterfrågan på arbetskraft i Halland fram till 2040 och visar för vilka utbildningar tillgången väntas bli mindre eller större än efterfrågan, om utvecklingen fortsätter som tidigare.",
       "farg": "#00664D",
       "avsnitt": [
+        { "id": "svaret", "titel": "Svaret i korthet", "nr": "" },
         { "id": "drivkrafter", "titel": "Bakgrund och teori", "nr": "01" },
         { "id": "resultat", "titel": "Data och resultat", "nr": "02" },
         { "id": "aggregat", "titel": "Hur väntas arbetsmarknaden i Halland förändras fram till 2040?", "nr": "2.1", "niva": 2 },
