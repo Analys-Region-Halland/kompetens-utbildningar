@@ -27,6 +27,97 @@ function h(tag, attrs = {}, ...barn) {
 const tva = (n) => String(n).padStart(2, "0");
 const klamp = (v) => Math.max(0, Math.min(1, v));
 
+// ── Hopp inom sidan (2026-12-08, Robin: rapporten "bläddrar ner på ett inte så tilltalande sätt") ──
+// Hela rapporten är omkring 300 000 pixlar hög, och med glidande rullning rusade varje hopp till ett
+// kapitel genom alla kapitel ovanför. Korta hopp (högst en och en halv skärmhöjd) glider fortfarande;
+// längre hopp görs direkt under en vit slöja som tonar bort (html.kr-landar → .kr-landat, style.scss).
+const MARGINAL = 72;   // = scroll-padding-top i style.scss (plats för topbaren)
+const lugnRorelse = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function malY(el, block = "start") {
+  const r = el.getBoundingClientRect();
+  const y = block === "center" ? window.scrollY + r.top - (window.innerHeight - Math.min(r.height, window.innerHeight)) / 2
+                               : window.scrollY + r.top - MARGINAL;
+  return Math.max(0, y);
+}
+function visaSidan() {
+  const d = document.documentElement;
+  if (!d.classList.contains("kr-landar")) return;
+  d.classList.remove("kr-landar", "kr-laddar");
+  d.classList.add("kr-landat");
+  setTimeout(() => d.classList.remove("kr-landat"), 400);
+}
+function hoppaTillY(y) {
+  if (Math.abs(y - window.scrollY) <= 1.5 * window.innerHeight && !lugnRorelse()) {
+    window.scrollTo({ top: y, behavior: "smooth" });
+    return;
+  }
+  const d = document.documentElement;
+  d.classList.remove("kr-landat");
+  d.classList.add("kr-landar");
+  requestAnimationFrame(() => { window.scrollTo({ top: y, behavior: "auto" }); requestAnimationFrame(visaSidan); });
+}
+const hoppaTill = (el, block = "start") => hoppaTillY(malY(el, block));
+
+// Länkar till rubriker och avsnitt på samma sida (menyerna och hänvisningar i texten) går via
+// hoppaTill. Andra ankare, till exempel källhänvisningarna, sköter sig själva (de lyssnar på hashchange).
+const RUBRIKMAL = ".kr-flode-kapitel, section, h1, h2, h3, h4, .kr-rapport-sektion";
+
+// Ankare i adressen när sidan laddas (rapport/#matchning, matchning/#matchning-efterfragan): kapitlen
+// och avsnitten ovanför växer medan figurerna ritas. Målet hålls på plats vid varje storleksändring av
+// sidan, så att det aldrig rusar eller glider iväg. I rapport/ ligger sidan dessutom under en vit slöja
+// (skriptet i huvudet, se rapport/bygg-rapport.mjs), som tonar bort när målet har legat still en stund.
+// Målet släpps när sidan har varit stilla i två och en halv sekund, efter tio sekunder eller när
+// läsaren själv rör sidan. #graf- och #tabell- sköts av figurLankar, källposterna av kallhanvisningar.js.
+// (Tidigare i rapport/: fem hopp efter 0–5 sekunder, som med glidande rullning blev en lång rusning.)
+function hallKvarMal() {
+  const mal = decodeURIComponent(location.hash.slice(1));
+  if (!mal || /^(graf|tabell)-/.test(mal)) { visaSidan(); return; }
+  let rord = false;
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach((typ) =>
+    window.addEventListener(typ, () => { rord = true; }, { passive: true, once: true }));
+  const t0 = performance.now();
+  let senast = t0, forst = null, slapp = false;
+  const sluta = () => { slapp = true; ro.disconnect(); visaSidan(); };
+  const pinna = () => {
+    if (slapp || rord) return;
+    const el = document.getElementById(mal);
+    if (!el) return;
+    if (!el.matches(RUBRIKMAL)) { sluta(); return; }
+    const y = malY(el);
+    if (Math.abs(y - window.scrollY) > 1) window.scrollTo({ top: y, behavior: "auto" });
+    if (forst == null) forst = performance.now();
+  };
+  const ro = new ResizeObserver(() => { senast = performance.now(); pinna(); });
+  ro.observe(document.body);
+  const vakt = () => {
+    if (slapp) return;
+    const nu = performance.now();
+    if (rord || nu - t0 > 10000) { sluta(); return; }
+    pinna();
+    if (forst != null && (nu - senast > 400 || nu - forst > 1200)) visaSidan();
+    if (forst != null && nu - senast > 2500) { sluta(); return; }
+    setTimeout(vakt, 100);
+  };
+  vakt();
+}
+
+let hoppLankat = false;
+function lankaHopp() {
+  if (hoppLankat) return;
+  hoppLankat = true;
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    const el = id && document.getElementById(id);
+    if (!el || !el.matches(RUBRIKMAL)) return;
+    e.preventDefault();
+    hoppaTill(el);
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  });
+}
+
 // Ren textetikett ur en rubrik (klona, kapa ev. Quarto-ankarlänkar)
 function rubrikText(el, fallback) {
   if (!el) return fallback;
@@ -161,7 +252,7 @@ function figurLankar() {
     if (!mal) return;
     hoppat = true;
     setTimeout(() => {
-      mal.scrollIntoView({ block: "center", behavior: "smooth" });
+      hoppaTill(mal, "center");
       mal.classList.add("kr-figur-markerad");
       setTimeout(() => mal.classList.remove("kr-figur-markerad"), 2400);
     }, 300);
@@ -272,7 +363,7 @@ function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
         h("span", { class: "kr-sidnav-num" }, tva(k.nummer ?? i + 1)),
         h("span", { class: "kr-sidnav-text" }, k.titel)
       );
-      if (ar) rad.addEventListener("click", (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      if (ar) rad.addEventListener("click", (e) => { e.preventDefault(); hoppaTillY(0); });
       lista.appendChild(rad);
       if (ar) lista.appendChild(avsnitt);
       // Fördjupningen (data/kapitel.json: fordjupningar) hör till sitt kapitel och
@@ -285,7 +376,7 @@ function byggSidnav(data, kapitel, aktuelltId, fordjupningar = []) {
           h("span", { class: "kr-sidnav-num", "aria-hidden": "true" }, "↳"),
           h("span", { class: "kr-sidnav-text" }, h("span", { class: "kr-sidnav-fordj-etikett" }, "Fördjupning"), f.namn || f.kategori)
         );
-        if (arF) fr.addEventListener("click", (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        if (arF) fr.addEventListener("click", (e) => { e.preventDefault(); hoppaTillY(0); });
         lista.appendChild(fr);
         if (arF) lista.appendChild(avsnitt);
       });
@@ -505,10 +596,7 @@ export function byggToc() {
       d.titel
     );
     const seg = h("button", { class: "kr-rapport-seg", type: "button", "aria-label": `Gå till ${d.titel}` }, fyll, tip);
-    seg.addEventListener("click", () => {
-      const y = d.sek.getBoundingClientRect().top + window.scrollY - 70;
-      window.scrollTo({ top: y, behavior: "smooth" });
-    });
+    seg.addEventListener("click", () => hoppaTill(d.sek));
     segbar.appendChild(seg);
     segEl.push(seg);
     segFyll.push(fyll);
@@ -619,6 +707,8 @@ export function byggToc() {
   lankaKallhanvisningar(rapport);
   numreraFigurer(rapport, { vidFlush: figurLankar() });
   initSynpunkter(rapport);
+  hallKvarMal();
+  lankaHopp();
 }
 
 // ── Hela rapporten i ett flöde (rapport/, byggs av rapport/bygg-rapport.mjs, 2026-12-03) ──
@@ -681,7 +771,7 @@ export function byggFlode() {
     const fyll = h("span", { class: "kr-rapport-seg-fyll" });
     const seg = h("button", { class: "kr-rapport-seg", type: "button", "aria-label": `Gå till ${k.titel}` }, fyll,
       h("span", { class: "kr-rapport-seg-tip" }, h("span", { class: "kr-rapport-seg-tip-num" }, nrText(k)), k.titel));
-    seg.addEventListener("click", () => k.root.scrollIntoView({ behavior: "smooth" }));
+    seg.addEventListener("click", () => hoppaTill(k.root));
     segbar.appendChild(seg); segEl.push(seg); segFyll.push(fyll);
   });
   const bar = h("div", { class: "kr-rapport-topbar" },
@@ -756,13 +846,9 @@ export function byggFlode() {
     window.addEventListener(typ, () => { harRullat = true; }, { passive: true, once: true }));
   spy(); fyll();
 
-  // Ankare i adressen (#matchning, #matchning-resultat): kapitlen ovanför växer medan figurerna
-  // ritas, så hoppet görs om några gånger tills läsaren själv rör sidan. #graf- sköts av figurLankar.
-  const mal = decodeURIComponent(location.hash.slice(1));
-  if (mal && !/^(graf|tabell)-/.test(mal)) {
-    const hoppa = () => { if (harRullat) return; const el = document.getElementById(mal); if (el) el.scrollIntoView({ block: "start" }); };
-    [0, 500, 1500, 3000, 5000].forEach((t) => setTimeout(hoppa, t));
-  }
+  // Ankare i adressen: målet hålls på plats medan kapitlen ovanför ritas (hallKvarMal ovan)
+  hallKvarMal();
+  lankaHopp();
 
   kapData.forEach((k) => {
     numreraTabeller(k.root);
